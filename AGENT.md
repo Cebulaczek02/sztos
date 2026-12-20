@@ -1,0 +1,80 @@
+# Instrukcja dla agenta aktualizującego Sztos
+
+Sztos to prywatna aplikacja z analizami meczów piłkarskich, po polsku. Strona `index.html` w tym
+repozytorium jest zaszyfrowana PIN-em. PIN dostajesz w poleceniu zadania (zmienna `SZTOS_PIN`).
+**Nigdy nie zapisuj PIN-u ani odszyfrowanej aplikacji w repozytorium.**
+
+## Praca z plikiem
+
+```bash
+export SZTOS_PIN=...                                    # z polecenia zadania
+python3 build.py decrypt index.html /tmp/app.html       # odszyfruj
+# ... edytuj /tmp/app.html ...
+python3 build.py encrypt /tmp/app.html index.html       # zaszyfruj
+python3 build.py decrypt index.html /tmp/check.html && cmp /tmp/app.html /tmp/check.html   # weryfikacja
+git add index.html && git commit -m "Aktualizacja danych: <co>" && git push
+```
+
+Przed edycją zrób `git pull --rebase`. Jeśli push się nie uda (ktoś zmienił plik w międzyczasie):
+`git fetch && git reset --hard origin/main`, odszyfruj od nowa, nanieś zmiany ponownie, zaszyfruj, pushnij.
+Strona (GitHub Pages) odświeża się ok. 1 minutę po pushu.
+
+Sprawdź składnię JS przed zaszyfrowaniem, np. wyciągnij zawartość `<script>` do pliku i uruchom
+`node --check plik.js`. Zepsuty skrypt = pusta strona dla użytkownika.
+
+## Dane w aplikacji (w `<script>` w /tmp/app.html)
+
+- `RANGE=['RRRR-MM-DD','RRRR-MM-DD']`: pierwszy i ostatni dzień w pasku dat. Trzymaj: od wczoraj do +7 dni.
+- `ASOF`: data i godzina aktualizacji danych, np. `'22 grudnia 2026, 08:00'` (czas polski).
+- `T`: drużyny `{'Nazwa':['KOD','#kolor']}`. Każda drużyna z `M` musi tu być.
+- `CR`: herby jako `data:image/png;base64,...` (PNG 96 px). Nowe herby: pobierz z Wikipedii (infobox klubu,
+  `iiurlwidth=250`), zmniejsz do 96 px (np. Pillow), wstaw base64. Jeśli się nie uda, pomiń: aplikacja
+  pokaże kolorowe kółko z kodem z `T`.
+- `S`: źródła `{klucz:['Nazwa','URL']}`.
+- `M`: lista meczów. Mecz bez analizy: `{d:'RRRR-MM-DD',time:'HH:MM',l:'Liga',v:'Stadion, Miasto',h:'Gospodarz',a:'Gość',src:[...]}`.
+  Mecz z analizą ma dodatkowo `an:{...}`. Wzoruj się dokładnie na istniejących meczach z `an`
+  (ph/pd/pa = % 1/X/2, psrc = skąd szanse, s = przewidywany wynik, st = statystyki [nazwa, gosp., gość]
+  w kolejności Gole, Rzuty rożne, Strzały celne, Faule, Kartki; mh/ma = ustawienia; sc = strzelcy;
+  ctx = kontekst; inj = [[nieobecni gosp.],[nieobecni gościa]]; h2h; text = analiza; src = klucze z S).
+  Mecze, które już się odbyły, usuwaj z `M` (po rozliczeniu, patrz niżej), chyba że są w RANGE na wczoraj.
+- `NOTE`: notatki dla dni `{'RRRR-MM-DD':'tekst'}`, np. przerwa w lidze.
+- `FORM`: ostatnie 5 meczów drużyny `[data 'DD.MM', rywal, rozgrywki, gole drużyny, gole rywala, (uwaga)]`, najnowszy ostatni.
+- `H2H`: `'Gosp.|Gość'`: 5 ostatnich meczów tych drużyn `[data, gospodarz, gość, gole g., gole go., rozgrywki]`, najnowszy pierwszy.
+- `FSRC`: źródła formy i H2H dla meczu `'Gosp.|Gość'`.
+- `SK`: skuteczność kuponów wg kursu `{kurs:[trafione, rozliczone]}`, np. `{2:[3,5],5:[1,4],10:[0,3],1.3:[6,7],1.5:[4,6]}`.
+- Tekst powitalny (info na górze listy) opisuje, skąd są dane. Zaktualizuj go, gdy zmienia się zakres lub stan danych.
+
+Kupony w aplikacji liczy kod (`markets()`, `build()`) z pola `an`: kupon dnia (kursy 2, 5, 10 ze
+wszystkich analizowanych meczów dnia) i kupon meczu (1.3, 1.5, 2, 5). Aby rozliczyć kupon, odtwórz
+jego nogi: uruchom te funkcje w Node (wytnij potrzebny kod) dla danych sprzed meczu, albo odczytaj
+nogi z opisu w historii commitów. Nogę sprawdź z prawdziwym wynikiem i statystykami meczu.
+Kupon trafiony = wszystkie nogi weszły. Dodaj do `SK[kurs]`: +1 do rozliczonych, +1 do trafionych jeśli wszedł.
+Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w kuponie dnia i meczu: liczą się wspólnie.
+**Zanim zaczniesz mecz, zapisz w wiadomości commita nogi wszystkich kuponów** (żeby po meczu było co rozliczać).
+
+## Zasady merytoryczne (bezwzględne)
+
+- Tylko prawdziwe dane z wyszukiwania w sieci, z co najmniej dwóch źródeł gdzie się da. Żadnych zmyśleń.
+- Zakres: top 5 lig (Premier League, La Liga, Serie A, Bundesliga, Ligue 1) i duże turnieje
+  (Liga Mistrzów, Liga Europy, Liga Konferencji, krajowe puchary i superpuchary z udziałem znanych klubów,
+  mecze reprezentacji na turniejach). **Nigdy polska liga.** Znane kluby, maks. ok. 10 meczów dziennie.
+- Godziny zawsze w czasie polskim (Europe/Warsaw).
+- Pełna analiza (`an`) dopiero gdy są wiarygodne zapowiedzi, zwykle 1–2 dni przed meczem. Wcześniej
+  mecz bez `an`: aplikacja pokaże „Analiza wkrótce”.
+- Wartości oszacowane oznaczaj w tekstach jako „szac.” albo przez psrc. Sprzeczne źródła: napisz to wprost.
+- Nie wymyślaj kursów bukmacherskich ani zawodników. Jeśli czegoś nie wiesz, napisz „brak pewnych danych”.
+- Krótkie zdania, prosty polski, bez żargonu.
+
+## Tryby zadań
+
+**DZIENNY (8:00):**
+1. Rozlicz kupony meczów z poprzedniego dnia (`SK`), usuń stare mecze, przesuń `RANGE` (wczoraj … +7 dni).
+2. Dodaj terminarz meczów w nowym zakresie (bez `an`). Zaktualizuj `NOTE` dla dni bez meczów.
+3. Dla meczów dziś i jutro: dodaj lub odśwież `an`, `FORM`, `H2H`, `FSRC`, kontuzje i przewidywane składy.
+4. Zaktualizuj `ASOF` i tekst powitalny. Zaszyfruj, sprawdź, pushnij.
+
+**PRZEDMECZOWY (co godzinę w porze meczów):**
+1. Sprawdź w `M`, czy jakiś mecz zaczyna się za 15–40 minut (czas polski). Jeśli nie: zakończ bez zmian, bez commita.
+2. Jeśli tak: znajdź **oficjalne składy** (ogłaszane ok. 60 min przed meczem) i ostatnie wiadomości.
+   Zaktualizuj ustawienia `mh/ma`, nieobecnych `inj`, ewentualnie kontekst i analizę, jeśli skład wiele zmienia.
+   Zaktualizuj `ASOF`. Zaszyfruj, sprawdź, pushnij.
