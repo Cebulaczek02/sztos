@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d13">
+<title>Sztos</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><defs><linearGradient id='lg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23d946ef'/><stop offset='.45' stop-color='%238b5cf6'/><stop offset='1' stop-color='%2338bdf8'/></linearGradient></defs><rect width='40' height='40' rx='12' fill='url(%23lg)'/><path d='M23.5 5 11 22.5h7.5L15.5 35 29 16.5h-7.6z' fill='%23fff'/></svg>">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#eef0f7;background:#0b0d13;display:grid;place-items:center;padding:24px;overflow:hidden}
+body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(40% 35% at 25% 20%,rgba(217,70,239,.28),transparent 70%),radial-gradient(45% 40% at 80% 75%,rgba(56,189,248,.22),transparent 70%),radial-gradient(35% 30% at 70% 15%,rgba(139,92,246,.3),transparent 70%);filter:blur(20px);z-index:-1;animation:f 14s ease-in-out infinite alternate}
+@keyframes f{to{transform:translate(3%,-2%) rotate(4deg)}}
+.card{width:min(360px,100%);text-align:center;padding:32px 20px 28px;border-radius:28px;background:rgba(20,23,34,.72);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:in .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.logo{width:64px;height:64px;margin:0 auto 14px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(135deg,#d946ef,#8b5cf6 45%,#38bdf8);box-shadow:0 10px 30px rgba(139,92,246,.45)}
+h1{font-size:28px;font-style:italic;font-weight:800;background:linear-gradient(90deg,#e879f9,#a78bfa,#7dd3fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{color:#9aa1b5;font-size:14px;margin:6px 0 22px}
+.dots{display:flex;justify-content:center;gap:6px;margin-bottom:18px}
+.dots i{width:min(36px,calc((100% - 36px)/7));height:46px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);display:grid;place-items:center;font-style:normal;font-size:22px;transition:.2s}
+.dots i.on{border-color:#a78bfa;background:rgba(139,92,246,.16)}
+.dots i.on::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+.err .dots{animation:sh .4s}.err .dots i{border-color:#f87171}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{height:56px;border-radius:16px;border:0;background:rgba(255,255,255,.06);color:#eef0f7;font-size:22px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit}
+.pad button:active{transform:scale(.95);background:rgba(139,92,246,.3)}
+.pad .x{background:none;font-size:16px;color:#9aa1b5}
+.msg{min-height:20px;font-size:13px;margin-top:14px;color:#f87171}
+.busy .msg{color:#a78bfa}
+</style>
+</head>
+<body>
+<form class="card" id="f" autocomplete="off">
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M23.5 5 11 22.5h7.5L15.5 35 29 16.5h-7.6z" fill="#fff"/></svg></div>
+  <h1>Sztos</h1>
+  <p>Wpisz 7-cyfrowy PIN</p>
+  <label for="pin" style="position:absolute;left:-9999px">PIN</label>
+  <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off">
+  <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="pad"></div>
+  <div class="msg" id="msg" role="status"></div>
+</form>
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+(()=>{
+const P=JSON.parse(document.getElementById('payload').textContent);
+const f=document.getElementById('f'),inp=document.getElementById('pin'),msg=document.getElementById('msg'),dots=[...document.querySelectorAll('.dots i')],pad=document.querySelector('.pad');
+let v='',busy=false;
+['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;if(!k){b.style.visibility='hidden'}if(k==='⌫'){b.className='x';b.setAttribute('aria-label','Usuń')}b.onclick=()=>key(k);pad.appendChild(b)});
+document.addEventListener('keydown',e=>{if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫')});
+function show(){dots.forEach((d,i)=>d.classList.toggle('on',i<v.length))}
+function key(k){if(busy)return;f.classList.remove('err');msg.textContent='';if(k==='⌫')v=v.slice(0,-1);else if(v.length<7)v+=k;show();if(v.length===7)go()}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function go(){
+  busy=true;f.classList.add('busy');msg.textContent='Otwieram…';
+  try{
+    const enc=new TextEncoder(),salt=b64(P.s),ct=b64(P.c),tag=b64(P.t);
+    const base=await crypto.subtle.importKey('raw',enc.encode(v),'PBKDF2',false,['deriveBits']);
+    const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:P.it},base,512));
+    const hk=r=>crypto.subtle.importKey('raw',r,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const ek=await hk(bits.slice(0,32)),mk=await hk(bits.slice(32));
+    const sm=new Uint8Array(salt.length+ct.length);sm.set(salt);sm.set(ct,salt.length);
+    const t=new Uint8Array(await crypto.subtle.sign('HMAC',mk,sm));
+    if(t.length!==tag.length||t.some((x,i)=>x!==tag[i]))throw 'pin';
+    const n=Math.ceil(ct.length/32),blocks=await Promise.all(Array.from({length:n},(_,i)=>{const c=new Uint8Array(8);new DataView(c.buffer).setUint32(4,i);return crypto.subtle.sign('HMAC',ek,c)}));
+    const z=new Uint8Array(ct.length);
+    blocks.forEach((bl,i)=>{const k=new Uint8Array(bl),o=i*32;for(let j=0;j<32&&o+j<ct.length;j++)z[o+j]=ct[o+j]^k[j]});
+    const html=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+    document.open();document.write(html);document.close();
+  }catch(e){
+    busy=false;f.classList.remove('busy');f.classList.add('err');msg.textContent=e==='pin'?'Zły PIN, spróbuj jeszcze raz':'Nie udało się otworzyć. Odśwież stronę.';v='';setTimeout(show,350);
+  }
+}
+})();
+</script>
+</body>
+</html>
