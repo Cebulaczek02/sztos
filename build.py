@@ -2,8 +2,8 @@
 """Sztos: szyfrowanie aplikacji PIN-em (tylko biblioteka standardowa Pythona).
 
 Uzycie (PIN podawany w zmiennej srodowiskowej SZTOS_PIN, nigdy w plikach repozytorium):
-  SZTOS_PIN=....... python3 build.py encrypt app.html index.html
-  SZTOS_PIN=....... python3 build.py decrypt index.html app.html
+  SZTOS_PIN=...... python3 build.py encrypt app.html index.html
+  SZTOS_PIN=...... python3 build.py decrypt index.html app.html
 
 Plik app.html to odszyfrowana aplikacja. NIE wolno go commitowac: repozytorium jest publiczne.
 Szyfr: PBKDF2-SHA256 (600 000 iteracji) -> klucz; strumien HMAC-SHA256 w trybie licznika;
@@ -54,8 +54,8 @@ def main():
     if len(sys.argv) != 4 or sys.argv[1] not in ('encrypt', 'decrypt'):
         sys.exit(__doc__)
     pin = os.environ.get('SZTOS_PIN', '')
-    if not re.fullmatch(r'\d{7}', pin):
-        sys.exit('Ustaw SZTOS_PIN na 7 cyfr.')
+    if not re.fullmatch(r'\d{6}', pin):
+        sys.exit('Ustaw SZTOS_PIN na 6 cyfr.')
     src, dst = sys.argv[2], sys.argv[3]
     if sys.argv[1] == 'encrypt':
         payload = json.dumps(encrypt(open(src, 'rb').read(), pin))
