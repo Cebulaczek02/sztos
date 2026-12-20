@@ -58,14 +58,15 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function go(){
   busy=true;f.classList.add('busy');msg.textContent='Otwieram…';
   try{
-    const enc=new TextEncoder(),salt=b64(P.s),ct=b64(P.c),tag=b64(P.t);
+    const enc=new TextEncoder(),salt=b64(P.s);
     const base=await crypto.subtle.importKey('raw',enc.encode(v),'PBKDF2',false,['deriveBits']);
     const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:P.it},base,512));
     const hk=r=>crypto.subtle.importKey('raw',r,{name:'HMAC',hash:'SHA-256'},false,['sign']);
     const ek=await hk(bits.slice(0,32)),mk=await hk(bits.slice(32));
-    const sm=new Uint8Array(salt.length+ct.length);sm.set(salt);sm.set(ct,salt.length);
-    const t=new Uint8Array(await crypto.subtle.sign('HMAC',mk,sm));
-    if(t.length!==tag.length||t.some((x,i)=>x!==tag[i]))throw 'pin';
+    let ct=null;
+    for(const it of P.x){const c=b64(it.c),tag=b64(it.t),sm=new Uint8Array(salt.length+c.length);sm.set(salt);sm.set(c,salt.length);
+      const t=new Uint8Array(await crypto.subtle.sign('HMAC',mk,sm));if(t.length===tag.length&&t.every((x,i)=>x===tag[i])){ct=c;break}}
+    if(!ct)throw 'pin';
     const n=Math.ceil(ct.length/32),blocks=await Promise.all(Array.from({length:n},(_,i)=>{const c=new Uint8Array(8);new DataView(c.buffer).setUint32(4,i);return crypto.subtle.sign('HMAC',ek,c)}));
     const z=new Uint8Array(ct.length);
     blocks.forEach((bl,i)=>{const k=new Uint8Array(bl),o=i*32;for(let j=0;j<32&&o+j<ct.length;j++)z[o+j]=ct[o+j]^k[j]});

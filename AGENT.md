@@ -4,13 +4,16 @@ Sztos to prywatna aplikacja z analizami meczów piłkarskich, po polsku. Strona 
 repozytorium jest zaszyfrowana PIN-em. PIN dostajesz w poleceniu zadania (zmienna `SZTOS_PIN`).
 **Nigdy nie zapisuj PIN-u ani odszyfrowanej aplikacji w repozytorium.**
 
+Strona ma dwa kody: pełny (cała aplikacja) i podglądowy (mecze widoczne, analizy usunięte i rozmyte). Zawsze szyfruj oba, inaczej kod podglądu przestanie działać.
+
 ## Praca z plikiem
 
 ```bash
-export SZTOS_PIN=...                                    # z polecenia zadania
-python3 build.py decrypt index.html /tmp/app.html       # odszyfruj
+export SZTOS_PIN=... SZTOS_DEMO_PIN=...                 # z polecenia zadania
+python3 build.py decrypt index.html /tmp/app.html       # odszyfruj (pełny PIN)
 # ... edytuj /tmp/app.html ...
-python3 build.py encrypt /tmp/app.html index.html       # zaszyfruj
+python3 make_demo.py /tmp/app.html /tmp/demo.html       # wersja podglądu: bez treści analiz, rozmyta
+python3 build.py encrypt /tmp/app.html index.html /tmp/demo.html   # zaszyfruj oba warianty
 python3 build.py decrypt index.html /tmp/check.html && cmp /tmp/app.html /tmp/check.html   # weryfikacja
 git add index.html && git commit -m "Aktualizacja danych: <co>" && git push
 ```
