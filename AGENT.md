@@ -65,6 +65,38 @@ Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w ku
 - Nie wymyślaj kursów bukmacherskich ani zawodników. Jeśli czegoś nie wiesz, napisz „brak pewnych danych”.
 - Krótkie zdania, prosty polski, bez żargonu.
 
+## Standard analizy: własna analiza, nie przepisywanie zapowiedzi
+
+Zapowiedzi i strony to tylko surowiec. Szanse, przewidywany wynik, statystyki i typy liczysz **sam**,
+a potem porównujesz z rynkiem i ekspertami. Dla każdego meczu z `an`:
+
+1. **Zbierz twarde dane** (prawdziwe, z datą i źródłem):
+   - tabela: punkty, bilans bramek, miejsce;
+   - forma z ostatnich 5–10 meczów, osobno u siebie i na wyjeździe;
+   - średnie na mecz: gole strzelone i stracone, xG i xGA (jeśli są: FBref, Understat, FotMob, Sofascore),
+     rzuty rożne, strzały celne, faule, kartki;
+   - kontuzje i zawieszenia z wagą zawodnika (kluczowy strzelec, bramkarz, obrońca);
+   - terminarz: zmęczenie (mecz 3 dni wcześniej, puchary), rotacje, motywacja (walka o tytuł, spadek, puchar);
+   - sędzia i jego średnia kartek, jeśli jest znany;
+   - H2H tylko jako tło, z małą wagą (stare mecze mało mówią).
+2. **Policz własny model**:
+   - siła ataku i obrony obu drużyn względem średniej ligi, z korektą za dom/wyjazd i xG;
+   - oczekiwane gole λ gospodarza i gościa, z korektą za braki kadrowe i kontekst;
+   - z λ rozkład Poissona: 1/X/2, wynik, over/under, BTTS; podobnie oczekiwane rogi, kartki, strzały.
+3. **Porównaj z rynkiem**: jeśli znasz realne kursy (z podaniem źródła), przelicz je na szanse bez marży.
+   Duża różnica między Twoim modelem a rynkiem: sprawdź jeszcze raz dane i wyjaśnij w tekście, skąd różnica.
+   Ostateczne ph/pd/pa to Twoja ocena; w `psrc` napisz np. „model Sztos (xG, forma dom/wyjazd), porównany z rynkiem”.
+4. **Tekst analizy** (`text`) ma tłumaczyć „dlaczego”: 2–4 konkretne argumenty z liczbami, np.
+   „Villa traci średnio 1,6 xG na wyjeździe”, oraz główne ryzyko typu. Bez ogólników.
+5. **Wartości w `st`** to Twoje oczekiwane wartości z modelu, nie przepisane z jednej strony.
+6. **Jakość ponad ilość**: lepiej 3 dobrze przeanalizowane mecze niż 10 słabych.
+   Jeśli danych jest za mało na rzetelną analizę, zostaw mecz bez `an` (aplikacja pokaże „Analiza wkrótce”).
+7. Po każdym rozliczeniu porównaj, co model przewidział, a co się stało. Jeśli model się systematycznie myli
+   (np. zawyża gole), skoryguj podejście i zapisz wniosek krótko w sekcji „Wnioski z rozliczeń” na końcu tego pliku.
+
+Nie da się zagwarantować wysokiej skuteczności: celem są typy dobrze uzasadnione liczbami, a nie
+zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
+
 ## Tryby zadań
 
 **DZIENNY (8:00):**
@@ -78,3 +110,7 @@ Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w ku
 2. Jeśli tak: znajdź **oficjalne składy** (ogłaszane ok. 60 min przed meczem) i ostatnie wiadomości.
    Zaktualizuj ustawienia `mh/ma`, nieobecnych `inj`, ewentualnie kontekst i analizę, jeśli skład wiele zmienia.
    Zaktualizuj `ASOF`. Zaszyfruj, sprawdź, pushnij.
+
+## Wnioski z rozliczeń
+
+(na razie brak rozliczonych kuponów)
