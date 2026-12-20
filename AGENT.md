@@ -65,6 +65,16 @@ Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w ku
 - Nie wymyślaj kursów bukmacherskich ani zawodników. Jeśli czegoś nie wiesz, napisz „brak pewnych danych”.
 - Krótkie zdania, prosty polski, bez żargonu.
 
+## Tenis
+
+- Dane w `TN` (format opisany w komentarzu nad `TN` w kodzie), `UP` = najbliższe turnieje, `TNOTE` = tekst dla dni bez meczów.
+- Tylko oficjalne turnieje ATP i WTA (w tym United Cup, Wielkie Szlemy). Bez pokazówek, bez Challengerów i ITF.
+- **Wybieraj tylko najpewniejsze mecze:** czołowi zawodnicy, wyraźna przewaga w danych (ranking, Elo, forma na danej
+  nawierzchni, H2H, zdrowie). Maks. ok. 6 meczów dziennie. Lepiej 2 pewne niż 6 przeciętnych.
+- Model: szansa wygranej z Elo nawierzchniowego (Tennis Abstract) skorygowana o formę i zdrowie, porównana z rynkiem;
+  `g` = oczekiwana liczba gemów, `p3` = szansa na 3 sety (Bo3), `sc` = najbardziej prawdopodobny wynik w setach.
+- Godziny w planie gier często są „nie przed” albo po poprzednim meczu: napisz to w `r` lub w kontekście.
+
 ## Standard analizy: własna analiza, nie przepisywanie zapowiedzi
 
 Zapowiedzi i strony to tylko surowiec. Szanse, przewidywany wynik, statystyki i typy liczysz **sam**,
