@@ -1,4 +1,4 @@
-"""Dopisuje wyniki zakończonych meczów NBA (ESPN, publiczne API) do bloku /*FIN*/ w aplikacji.
+"""Dopisuje wyniki zakończonych meczów NBA i piłki nożnej z analizą (ESPN, publiczne API) do bloku /*FIN*/ w aplikacji.
 
 Użycie:
   python3 -I wyniki.py ../index.html            # dopisz wyniki, wypisz stan meczów
@@ -15,6 +15,57 @@ def espn(date):
     u = f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date}'
     r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
     return json.load(urllib.request.urlopen(r, timeout=20))['events']
+
+
+LG = {'Premier League': 'eng.1', 'La Liga': 'esp.1', 'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 1': 'fra.1',
+      'Liga Mistrzów': 'uefa.champions', 'Liga Europy': 'uefa.europa', 'Superpuchar Włoch': 'ita.super_cup'}
+ALIAS = {'Athletic Bilbao': 'Athletic Club', 'Inter': 'Internazionale'}
+
+
+def G(u):
+    return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=20))
+
+
+def football(s, fin, now):
+    """Mecze piłkarskie z analizą: wynik, rożne, kartki, celne strzały drużyn i zawodników."""
+    pend = 0
+    for d, t, l, h, a in re.findall(r"\{d:'(\d{4}-\d\d-\d\d)',time:'(\d\d:\d\d)',l:'([^']+)',v:'[^']*',h:'([^']+)',a:'([^']+)',an:\{", s):
+        key = f'{d}|{h}|{a}'
+        k = datetime.strptime(d + ' ' + t, '%Y-%m-%d %H:%M').replace(tzinfo=PL)
+        if key in fin or k > now or l not in LG:
+            continue
+        base = f'https://site.api.espn.com/apis/site/v2/sports/soccer/{LG[l]}/'
+        hit = None
+        for e in G(base + 'scoreboard?dates=' + d.replace('-', ''))['events']:
+            tm = {x['homeAway']: x['team']['displayName'] for x in e['competitions'][0]['competitors']}
+            if tm['home'] == ALIAS.get(h.strip(), h.strip()) and tm['away'] == ALIAS.get(a, a):
+                hit = e
+        if not hit:
+            print('BRAK  ', key)
+            continue
+        st = hit['competitions'][0]['status']['type']
+        if not st['name'].startswith(('STATUS_FULL_TIME', 'STATUS_FINAL')):
+            pend += 1
+            print('TRWA  ', key, st.get('detail'))
+            continue
+        sm = G(base + 'summary?event=' + hit['id'])
+        side = {x['homeAway']: x for x in hit['competitions'][0]['competitors']}
+        bt = {t['team']['displayName']: {x['name']: float(x['displayValue'] or 0) for x in t['statistics']} for t in sm['boxscore']['teams']}
+        H, A = bt[side['home']['team']['displayName']], bt[side['away']['team']['displayName']]
+        f = {'s': [int(side['home']['score']), int(side['away']['score'])],
+             'c': [int(H['wonCorners']), int(A['wonCorners'])],
+             'k': [int(H['yellowCards'] + H['redCards']), int(A['yellowCards'] + A['redCards'])],
+             'so': [int(H['shotsOnTarget']), int(A['shotsOnTarget'])], 'p': {}}
+        for r in sm.get('rosters', []):
+            for pl in r.get('roster', []):
+                v = {x['name']: x.get('value') for x in pl.get('stats', [])}
+                if pl.get('starter') or (v.get('appearances') or 0) >= 1:
+                    f['p'][pl['athlete']['displayName']] = int(v.get('shotsOnTarget') or 0)
+        if 'AET' in st['name'] or 'PEN' in st['name']:
+            print('UWAGA: dogrywka/karne, wynik ESPN może obejmować dogrywkę:', key)
+        fin[key] = f
+        print('KONIEC', key, f['s'], 'rożne', f['c'], 'kartki', f['k'], 'celne', f['so'])
+    return pend
 
 
 def matches(s):
@@ -60,6 +111,7 @@ def run(path):
                 break
         else:
             print('BRAK  ', key)
+    pending += football(s, fin, now)
     js = json.dumps(fin, ensure_ascii=False, separators=(',', ':'))
     js = re.sub(r'"(s|c|k|so|p)":', r'\1:', js)
     asof = now.strftime('%d.%m, %H:%M')
