@@ -127,3 +127,12 @@ zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
 ## Wnioski z rozliczeń
 
 (na razie brak rozliczonych kuponów)
+
+## Tasiemki (zakładka Bonus)
+
+Tasiemki biorą wszystkie mecze piłki nożnej i koszykówki z publicznej oferty Superbetu (bez lig polskich).
+Odśwież je przed wgraniem (dni w czasie polskim, od dziś do jutra):
+
+```bash
+python3 sb_tasiemki.py /tmp/app.html 2026-12-21 2026-12-22
+```

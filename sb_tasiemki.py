@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Sztos: mecze i kursy do tasiemek z publicznej oferty Superbetu (bez logowania).
+
+Uzycie: python3 sb_tasiemki.py app.html 2026-12-21 2026-12-22
+Wstawia do app.html (miedzy /*TX*/ a /*TXEND*/) mecze pilki noznej i koszykowki z podanych dni
+(czas polski), z kursami Superbetu i szansami z kursow po usunieciu marzy bukmachera.
+Pomija ligi polskie, e-sport i wirtualne.
+"""
+import json, re, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+API = 'https://production-superbet-offer-pl.freetls.fastly.net/v2/pl-PL/'
+UA = {'User-Agent': 'Mozilla/5.0'}
+
+
+def get(path):
+    for _ in range(3):
+        try:
+            return json.load(urllib.request.urlopen(urllib.request.Request(API + path, headers=UA), timeout=30))
+        except Exception:
+            time.sleep(1)
+    return None
+
+
+def pl_time(s):
+    """UTC 'YYYY-MM-DD HH:MM:SS' -> czas polski (zima +1, lato +2)."""
+    u = datetime.strptime(s, '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+    y = u.year
+    def last_sun(m):
+        d = datetime(y, m, 31, 1, tzinfo=timezone.utc)
+        return d - timedelta(days=(d.weekday() + 1) % 7)
+    off = 2 if last_sun(3) <= u < last_sun(10) else 1
+    return u + timedelta(hours=off)
+
+
+def P(x):
+    return str(x).replace('.', ',')
+
+
+def build(ev, cat, tour):
+    h, a = ev['matchName'].split('·')[:2]
+    od = [o for o in ev.get('odds', []) if o.get('status') == 'active' and ';' not in o['marketName']]
+    g = lambda n: [o for o in od if o['marketName'] == n]
+    mk = []
+
+    def add(f, arr):
+        o = sorted([x for x in arr if x[1] >= 1.04 and .5 <= x[2] <= .985], key=lambda x: -x[2])[:5]
+        if o:
+            mk.append([f, [[x[0], x[1], round(x[2], 3)] for x in o]])
+
+    def pairs(lst, lab):
+        by = {}
+        for o in lst:
+            by.setdefault(o.get('specialBetValue'), []).append(o)
+        r = []
+        for k, v in by.items():
+            if len(v) != 2:
+                continue
+            s = sum(1 / o['price'] for o in v)
+            for o in v:
+                l = lab(o, k)
+                if l:
+                    r.append([l, o['price'], (1 / o['price']) / s])
+        return r
+
+    if ev['sportId'] == 5:
+        m = g('Mecz')
+        if len(m) == 3:
+            s = sum(1 / o['price'] for o in m)
+            p = {o['name']: (1 / o['price']) / s for o in m}
+            add('Wynik', [['Wygrana ' + h if o['name'] == '1' else 'Wygrana ' + a if o['name'] == '2' else 'Remis', o['price'], p[o['name']]] for o in m])
+            nm = {'1X': (h + ' nie przegra (1X)', p.get('1', 0) + p.get('X', 0)), 'X2': (a + ' nie przegra (X2)', p.get('2', 0) + p.get('X', 0)), '12': ('Ktoś wygra (12)', p.get('1', 0) + p.get('2', 0))}
+            add('Podwójna szansa', [[nm[o['name']][0], o['price'], nm[o['name']][1]] for o in g('Podwójna szansa') if o['name'] in nm])
+        add('Gole', pairs(g('Liczba goli'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' gola'))
+        for t in (h, a):
+            def lab(o, k, t=t):
+                up = o['name'].startswith('powyżej')
+                if k == '0.5':
+                    return t + (' strzeli gola' if up else ' nie strzeli gola')
+                if k == '1.5':
+                    return t + (' strzeli 2+ gole' if up else ' strzeli najwyżej 1 gola')
+            add('Gole ' + t, pairs(g(t + ' - liczba goli'), lab))
+        bt = g('Obie drużyny strzelą')
+        if len(bt) == 2:
+            s = sum(1 / o['price'] for o in bt)
+            add('Obie strzelą', [['Obie drużyny strzelą' if re.match('tak', o['name'], re.I) else 'Nie obie drużyny strzelą', o['price'], (1 / o['price']) / s] for o in bt])
+    else:
+        z = g('Zwycięzca (z dogrywką)')
+        if len(z) == 2:
+            s = sum(1 / o['price'] for o in z)
+            add('Zwycięzca', [['Wygrana ' + (h if o['name'] == '1' else a) + ' (z dogrywką)', o['price'], (1 / o['price']) / s] for o in z])
+        def hl(o, k):
+            mm = re.match(r'^(.*) \(([-\d.]+)\)$', o['name'])
+            if not mm:
+                return None
+            x = float(mm.group(2))
+            return mm.group(1) + (' przegra najwyżej %d pkt albo wygra' % int(x) if x > 0 else ' wygra różnicą ponad ' + P(-x) + ' pkt')
+        add('Handicap', pairs(g('Handicap (z dogrywką)'), hl))
+        add('Punkty', pairs(g('Liczba punktów (z dogrywką)'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' pkt w meczu'))
+    if not mk:
+        return None
+    t = pl_time(ev['matchDate'])
+    lg = tour if not cat or tour.startswith(cat) else cat + ' - ' + tour
+    return ['f' if ev['sportId'] == 5 else 'b', t.strftime('%Y-%m-%d'), t.strftime('%H:%M'), lg, h, a, mk]
+
+
+def main():
+    app, d0, d1 = sys.argv[1], sys.argv[2], sys.argv[3]
+    a = datetime.strptime(d0, '%Y-%m-%d') - timedelta(hours=2)
+    b = datetime.strptime(d1, '%Y-%m-%d') + timedelta(hours=23)
+    lst = get('events/by-date?currentStatus=active&offerState=prematch&startDate=%s&endDate=%s' % (a.strftime('%Y-%m-%d+%H:%M:%S'), b.strftime('%Y-%m-%d+%H:%M:%S')))['data']
+    st = get('struct')['data']
+    C = {c['id']: c['localNames']['pl-PL'] for c in st['categories']}
+    T = {t['id']: t['localNames']['pl-PL'] for t in st['tournaments']}
+    ev = [e for e in lst if e['sportId'] in (4, 5) and 'Polska' not in (C.get(str(e['categoryId']), '') + T.get(str(e['tournamentId']), ''))]
+    with ThreadPoolExecutor(8) as ex:
+        det = list(ex.map(lambda e: (get('events/%s' % e['eventId']) or {}).get('data', [None])[0], ev))
+    out = []
+    for e, d in zip(ev, det):
+        if not d:
+            continue
+        r = build(d, C.get(str(e['categoryId']), ''), T.get(str(e['tournamentId']), ''))
+        if r and d0 <= r[1] <= d1:
+            out.append(r)
+    out.sort(key=lambda r: (r[1], r[2]))
+    now = pl_time(datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
+    js = '/*TX*/const TXASOF=%s,TX=%s;/*TXEND*/' % (json.dumps(now.strftime('%d.%m, %H:%M')), json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+    s = open(app, encoding='utf-8').read()
+    s, n = re.subn(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: js, s, flags=re.S)
+    if n != 1:
+        sys.exit('Brak znacznikow /*TX*/ ... /*TXEND*/ w ' + app)
+    open(app, 'w', encoding='utf-8').write(s)
+    print('OK: %d meczow (pilka %d, kosz %d), %d KB' % (len(out), sum(r[0] == 'f' for r in out), sum(r[0] == 'b' for r in out), len(js) // 1024))
+
+
+if __name__ == '__main__':
+    main()
