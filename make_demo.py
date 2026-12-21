@@ -86,7 +86,7 @@ def main():
 
 DEMO_CSS = """<style>
 html.demo .match .pct,html.demo .match .mbar,
-html.demo #dayc>*:not(h3),
+html.demo #dayc>*:not(h3),html.demo #bonus .card>*:not(h3),
 html.demo #detail .card>*:not(h3),
 html.demo #detail .hero .score,html.demo #detail .hero .prob,html.demo #detail .hero .plab,html.demo #detail .hero .psrc{filter:blur(7px);user-select:none;pointer-events:none}
 html.demo #detail .card>h3 .badge,html.demo #dayc>h3 .badge{display:none}
