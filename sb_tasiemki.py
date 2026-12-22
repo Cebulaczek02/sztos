@@ -114,7 +114,7 @@ def main():
     C = {c['id']: c['localNames']['pl-PL'] for c in st['categories']}
     T = {t['id']: t['localNames']['pl-PL'] for t in st['tournaments']}
     ev = [e for e in lst if e['sportId'] in (4, 5) and 'Polska' not in (C.get(str(e['categoryId']), '') + T.get(str(e['tournamentId']), ''))]
-    with ThreadPoolExecutor(8) as ex:
+    with ThreadPoolExecutor(16) as ex:
         det = list(ex.map(lambda e: (get('events/%s' % e['eventId']) or {}).get('data', [None])[0], ev))
     out = []
     for e, d in zip(ev, det):
