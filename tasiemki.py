@@ -22,7 +22,7 @@ JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/js
 PL = ZoneInfo('Europe/Warsaw')
 RX = re.compile(r'/\*TAS\*/const TASH=(\[.*?\]),TRES=(\{.*?\});/\*TASEND\*/', re.S)
 DUMP = '''
-;{const A=tasMatches();print('@@'+JSON.stringify({n:A.length,kursy:TXASOF,t:Object.fromEntries(TAS.map(t=>[t,tasiemka(A,t).map(l=>{const x=A[l.i];return [x.sp||'f',x.d,x.time,x.l||'',x.h,x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0]})]))}))}
+;{const A=tasMatches(),Z=typeof tasSet==='function'?tasSet(A):null;print('@@'+JSON.stringify({n:A.length,kursy:TXASOF,t:Object.fromEntries(TAS.map(t=>[t,(Z?Z[t]:tasiemka(A,t)).map(l=>{const x=A[l.i];return [x.sp||'f',x.d,x.time,x.l||'',x.h,x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0]})]))}))}
 '''
 
 
