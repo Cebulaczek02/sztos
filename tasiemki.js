@@ -1,0 +1,4 @@
+// Uruchamiane przez tasiemki.py w jsc: atrapa przeglądarki, żeby kod aplikacji policzył tasiemki bez okna.
+const _t=function(){};const _p=new Proxy(_t,{get:(o,k)=>k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?function*(){}:k==='length'?0:k==='forEach'||k==='map'||k==='filter'?()=>[]:_p,set:()=>true,apply:()=>_p,construct:()=>_p});
+globalThis.window=globalThis;globalThis.document=_p;globalThis.localStorage=_p;globalThis.sessionStorage=_p;globalThis.location=_p;globalThis.navigator=_p;globalThis.matchMedia=()=>_p;
+globalThis.addEventListener=()=>{};globalThis.scrollTo=()=>{};globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>0;globalThis.requestAnimationFrame=()=>0;globalThis.IntersectionObserver=function(){return _p};globalThis.ResizeObserver=function(){return _p};globalThis.innerWidth=1200;globalThis.innerHeight=800;globalThis.scrollY=0;

@@ -55,6 +55,12 @@ Kupon trafiony = wszystkie nogi weszły. Dodaj do `SK[kurs]`: +1 do rozliczonych
 Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w kuponie dnia i meczu: liczą się wspólnie.
 **Zanim zaczniesz mecz, zapisz w wiadomości commita nogi wszystkich kuponów** (żeby po meczu było co rozliczać).
 
+## Tasiemki
+
+Po każdym odświeżeniu kursów (`sb_tasiemki.py`) uruchom `python3 -I tasiemki.py app.html --nowa` (macOS, używa jsc).
+Zapisuje nową tasiemkę w bloku `/*TAS*/` i dopisuje wyniki do poprzednich. Najpierw uruchom `wyniki.py`.
+Bez `--nowa` tylko dopisuje wyniki. Zapisanych tasiemek nie zmieniaj ani nie usuwaj.
+
 ## Zasady merytoryczne (bezwzględne)
 
 - Tylko prawdziwe dane z wyszukiwania w sieci, z co najmniej dwóch źródeł gdzie się da. Żadnych zmyśleń.

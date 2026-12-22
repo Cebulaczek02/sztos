@@ -79,6 +79,7 @@ def main():
         "'%s':[['Zawodnik 1','h',1,%s,[]],['Zawodnik 2','a',1,%s,[]]]" % (k, FILL, FILL) for k in keys) + '}')
     s = replace_const(s, 'SB', '{}')
     s = re.sub(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: "/*TX*/const TXASOF='',TX=[];/*TXEND*/", s, flags=re.S)
+    s = re.sub(r'/\*TAS\*/.*?/\*TASEND\*/', lambda m: '/*TAS*/const TASH=[],TRES={};/*TASEND*/', s, flags=re.S)
     s = s.replace('</head>', DEMO_CSS + '</head>', 1)
     s = s.replace('<script>', DEMO_JS + '<script>', 1)
     open(dst, 'w', encoding='utf-8').write(s)
