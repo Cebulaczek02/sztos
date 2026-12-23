@@ -162,4 +162,4 @@ Start: od chwili zakupu albo wybrana data i godzina, najpóźniej 3 dni naprzód
 
 ## Strona z ofertą i płatność
 `python3 -I oferta.py ../index.html` tworzy `oferta.html`, `regulamin.html` i `prywatnosc.html`; uruchamiaj przy każdej aktualizacji. Kto nie wpisał jeszcze kodu, trafia z adresu głównego na ofertę; „Mam kod” prowadzi do `./#kod`.
-Dane sprzedawcy i trzy linki Tpay są w `oferta.json` (plik publiczny, bez haseł i kluczy API). Płatność włącza `"wlaczone": true`, dopiero po zgodzie Tpay na typy sportowe, sprawdzeniu regulaminu i na wyraźne polecenie użytkownika.
+Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, bez haseł i kluczy API). Strona wysyła na serwer POST z JSON `{dni,start,email,wiek18,regulamin,kodPrzed14Dniami}` (`start`: `od razu` albo `RRRR-MM-DD`) i oczekuje `{url}` do płatności w domenie tpay.com. Serwera jeszcze nie ma; bez niego płatności nie da się włączyć. Płatność włącza `"wlaczone": true`, dopiero po zgodzie Tpay na typy sportowe, sprawdzeniu regulaminu i na wyraźne polecenie użytkownika.

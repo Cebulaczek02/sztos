@@ -18,8 +18,6 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 main{width:min(480px,100% - 32px);margin:32px auto 48px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.mam{border:1px solid var(--vi);background:rgba(124,58,237,.18);border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;text-decoration:none;color:var(--ink);font-size:16px}
 .txt{margin-top:28px}.txt h2{font-size:21px;margin-bottom:10px;letter-spacing:-.015em}.txt ul,.txt ol{padding-left:22px;display:grid;gap:8px;color:#d3d8e4}.txt b{color:var(--ink);font-weight:600}
-.zam{white-space:pre-wrap;background:#0e111a;border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-size:15px;margin:14px 0;overflow-wrap:anywhere}
-.btn2{background:none;border:1px solid var(--vi);margin-top:10px}
 .logo{display:flex;align-items:center;gap:11px;font-weight:700;font-style:italic;font-size:26px;letter-spacing:-.03em}.logo img{width:42px;height:42px;border-radius:12px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 24px;box-shadow:0 30px 70px rgba(0,0,0,.45)}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.025em}.sub{color:var(--mute);margin:8px 0 22px}
@@ -61,17 +59,13 @@ dl{margin:0 0 20px}dl div{display:flex;justify-content:space-between;gap:14px;pa
   <button class="btn" id="n2">Dalej</button></section>
 <form class="panel" id="k3" novalidate hidden><button type="button" class="back" data-to="k2">‹ Zmień start</button><h1>Podsumowanie</h1>
   <dl style="margin-top:14px"><div><dt>Pakiet</dt><dd class="v1"></dd></div><div><dt>Mecze</dt><dd class="v2"></dd></div></dl>
+  <label class="lab" for="em" style="margin-top:0">Gdzie wysłać kod?</label><input type="email" id="em" autocomplete="email" inputmode="email" placeholder="Twój e-mail" aria-describedby="ee">
+  <p class="err" id="ee" role="alert" hidden>Wpisz poprawny e-mail, na przykład jan@poczta.pl.</p>
   <div class="cks"><label class="ck"><input type="checkbox" class="rq"><span>Mam ukończone 18 lat i akceptuję <a href="regulamin.html" target="_blank">regulamin</a> oraz <a href="prywatnosc.html" target="_blank">politykę prywatności</a>.</span></label>
   <label class="ck"><input type="checkbox" class="rq"><span>Chcę dostać kod przed upływem 14 dni i wiem, że po jego otrzymaniu tracę prawo do odstąpienia od umowy.</span></label></div>
   <p class="err" id="ce" role="alert" hidden>Zaznacz obie zgody, żeby przejść dalej.</p>
   <p class="warn">To analizy, a nie gwarancja wygranej. Możesz stracić postawione pieniądze.</p>
-  <button class="btn" id="pay"></button><p class="hint" id="wk" hidden>Sprzedaż jeszcze nie ruszyła. Na razie nic nie zapłacisz.</p></form>
-<section class="panel" id="k4" hidden><button type="button" class="back" data-to="k3">‹ Wróć</button><h1>Wyślij i zapłać</h1>
-  <p class="sub" style="margin-bottom:0">1. Wyślij nam to zamówienie e-mailem. Na ten sam adres odeślemy kod.</p><pre class="zam" id="zt"></pre>
-  <a class="btn" id="ml">Wyślij zamówienie</a>
-  <p class="sub" style="margin:22px 0 0">2. Zapłać w Tpay. Podaj ten sam e-mail, z którego wysyłasz zamówienie.</p>
-  <a class="btn btn2" id="tp" target="_blank" rel="noopener"></a>
-  <p class="hint">Kod wysyłamy ręcznie, gdy zobaczymy wpłatę, najpóźniej w 24 godziny. Jeśli przyjdzie po wybranym starcie, pakiet zacznie się w chwili wysłania kodu.</p></section>
+  <button class="btn" id="pay"></button><p class="err" id="pe" role="alert" hidden>Nie udało się otworzyć płatności. Żadna kwota nie została pobrana. Spróbuj jeszcze raz.</p><p class="hint" id="wk" hidden>Sprzedaż jeszcze nie ruszyła. Na razie nic nie zapłacisz.</p></form>
 <section class="txt"><h2>Co dostajesz</h2><ul><li><b>Analizy meczów:</b> forma, kontuzje, kontekst i szanse.</li><li><b>Kupony dnia:</b> z kursem około 2, 5 i 10, gdy dane na to pozwalają.</li><li><b>Tasiemki:</b> długie kupony dla zabawy.</li></ul></section>
 <section class="txt"><h2>Jak to działa</h2><ol><li>Wybierasz liczbę dni i start.</li><li>Płacisz raz. Nic się samo nie odnawia.</li><li>Dostajesz e-mailem 6-cyfrowy kod i wpisujesz go po kliknięciu „Mam kod”.</li></ol></section>
 <section class="txt"><h2>Zanim kupisz</h2><ul><li>Typy to szacunki, a nie gwarancja wygranej.</li><li>Nie przyjmujemy zakładów ani pieniędzy na grę.</li><li>Nie każdy mecz ma analizę. Pojawiają się zwykle 1–2 dni przed meczem.</li></ul></section>
@@ -80,7 +74,7 @@ dl{margin:0 0 20px}dl div{display:flex;justify-content:space-between;gap:14px;pa
 <script>
 const O=@OFERTA@,D=@DANE@,$=i=>document.getElementById(i),DZ=864e5,Q=s=>[...document.querySelectorAll(s)];
 let N=1,Z=20,W=[0,0];
-const show=v=>{['k1','k2','k3','k4'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0)};
+const show=v=>{['k1','k2','k3'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0)};
 const cz=t=>new Date(t).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'numeric'}),dz=n=>{const d=new Date();return +new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)};
 let S=1; // wybrany dzień startu: za 1, 2 albo 3 dni
 const odr=()=>document.querySelector('[name=st]:checked').value==='0',kiedy=()=>odr()?'przez '+PK()+' od zakupu':N===1?cz(W[0]):cz(W[0])+' – '+cz(W[1]-1);
@@ -101,15 +95,16 @@ Q('.pk[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;Z=+b.dataset.z;$('p2')
 Q('[name=st]').forEach(r=>r.onchange=start);$('wh').onclick=e=>{const b=e.target.closest('[data-s]');if(b){S=+b.dataset.s;start();$('wh').querySelector('[aria-pressed=true]').focus()}};
 Q('.back').forEach(b=>b.onclick=()=>show(b.dataset.to));
 const wyp=()=>{Q('.v1').forEach(e=>e.textContent=PK()+', '+Z+' zł');Q('.v2').forEach(e=>e.textContent=kiedy())};
-$('n2').onclick=()=>{start();if($('n2').disabled)return;wyp();$('pay').textContent=O?'Zamawiam z obowiązkiem zapłaty '+Z+' zł':'Sprzedaż wkrótce';$('pay').disabled=!O;$('wk').hidden=!!O;show('k3')};
-const zg=()=>Q('.rq').every(c=>c.checked);
-Q('.rq').forEach(c=>c.onchange=()=>{if(zg())$('ce').hidden=true});
-// Strona niczego nie zapisuje ani nie wysyła: zamówienie idzie z poczty klienta, płatność odbywa się u operatora
-$('k3').onsubmit=e=>{e.preventDefault();if(!O)return;$('ce').hidden=zg();if(!zg()){document.querySelector('.rq:not(:checked)').focus();return}
-  start();if($('n2').disabled){show('k2');return}wyp();
-  const nr='SZ-'+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''),
-   t='Zamówienie '+nr+'\nPakiet: '+PK()+', '+Z+' zł\nMecze: '+kiedy()+'\n\nMam ukończone 18 lat. Akceptuję regulamin i politykę prywatności.\nChcę dostać kod przed upływem 14 dni i wiem, że po jego otrzymaniu tracę prawo do odstąpienia od umowy.';
-  $('zt').textContent=t;$('ml').href='mailto:'+O.mail+'?subject='+encodeURIComponent('Zamówienie '+nr)+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));$('tp').href=O.linki[N];$('tp').textContent='Zapłać '+Z+' zł w Tpay';show('k4')};
+$('n2').onclick=()=>{start();if($('n2').disabled)return;wyp();$('pay').textContent=O?'Zapłać '+Z+' zł':'Sprzedaż wkrótce';$('pay').disabled=!O;$('wk').hidden=!!O;show('k3')};
+const zg=()=>Q('.rq').every(c=>c.checked),em=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('em').value.trim());
+$('em').oninput=()=>{if(em())$('ee').hidden=true};Q('.rq').forEach(c=>c.onchange=()=>{if(zg())$('ce').hidden=true});
+// Zamówienie idzie na serwer Sztosa. Serwer sam ustala cenę, tworzy płatność i oddaje jej adres, a kod wysyła po potwierdzonej wpłacie
+$('k3').onsubmit=async e=>{e.preventDefault();if(!O)return;$('pe').hidden=true;$('ee').hidden=em();$('ce').hidden=zg();
+  if(!em()){$('em').focus();return}if(!zg()){document.querySelector('.rq:not(:checked)').focus();return}
+  start();if($('n2').disabled){show('k2');return}wyp();const b=$('pay'),t=b.textContent;b.disabled=true;b.textContent='Otwieram płatność…';
+  try{const d=new Date(W[0]),p=x=>String(x).padStart(2,'0'),r=await fetch(O.serwer,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dni:N,start:odr()?'od razu':d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),email:$('em').value.trim(),wiek18:true,regulamin:true,kodPrzed14Dniami:true})}),u=new URL((await r.json()).url);
+    if(!r.ok||u.protocol!=='https:'||!/(^|\.)tpay\.com$/.test(u.hostname))throw 0;location.href=u.href}
+  catch(x){$('pe').hidden=false;b.disabled=false;b.textContent=t}};
 </script>
 </body>
 </html>

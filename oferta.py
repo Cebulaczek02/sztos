@@ -2,14 +2,14 @@
 """Sztos: strona z ofertą (oferta.html), regulamin.html i prywatnosc.html.
 
 Użycie z folderu repozytorium: python3 -I oferta.py ../index.html
-Dane sprzedawcy i linki Tpay: oferta.json (wszystko stamtąd jest publiczne; NIGDY nie wpisuj tam haseł ani kluczy API).
+Dane sprzedawcy i adres serwera zamówień: oferta.json (wszystko stamtąd jest publiczne; NIGDY nie wpisuj tam haseł ani kluczy API).
 Płatność działa dopiero przy "wlaczone": true i komplecie danych. Uruchamiaj przy każdej aktualizacji, bo strona liczy mecze w pakiecie.
 """
 import datetime, html, importlib.util, json, os, re, sys
 G = os.path.dirname(os.path.abspath(__file__))
 sp = importlib.util.spec_from_file_location('t', G + '/tasiemki.py'); t = importlib.util.module_from_spec(sp); sp.loader.exec_module(t)
 O = json.load(open(G + '/oferta.json', encoding='utf-8'))
-brak = [k for k in ('sprzedawca', 'adres', 'mail', 'telefon') if not O[k].strip()] + ['link ' + k for k in ('1', '3', '30') if not re.fullmatch(r'https://([a-z0-9-]+\.)*tpay\.com/\S+', O['linki'][k])]
+brak = [k for k in ('sprzedawca', 'adres', 'mail', 'telefon') if not O[k].strip()] + ([] if re.fullmatch(r'https://\S+', O['serwer']) else ['serwer'])
 if O['wlaczone'] and brak:
     sys.exit('Nie włączam płatności, brakuje: ' + ', '.join(brak))
 r = t.run_js(open(sys.argv[1], encoding='utf-8').read(), datetime.datetime.now(datetime.timezone.utc), r'''
@@ -29,7 +29,7 @@ def put(src, dst, pary):
     open(G + '/' + dst, 'w', encoding='utf-8').write(s)
 
 
-put('oferta-szablon.html', 'oferta.html', [('@OFERTA@', js({'mail': O['mail'], 'linki': O['linki']}) if O['wlaczone'] else 'null'), ('@DANE@', js(r)), ('@KONTAKT@', kontakt)])
+put('oferta-szablon.html', 'oferta.html', [('@OFERTA@', js({'serwer': O['serwer']}) if O['wlaczone'] else 'null'), ('@DANE@', js(r)), ('@KONTAKT@', kontakt)])
 dok = open(G + '/dokumenty.html', encoding='utf-8').read()
 szkic = '' if O['wlaczone'] else '<p class="szkic"><b>Szkic.</b> Sprzedaż jeszcze nie ruszyła. Dokument czeka na dane sprzedawcy i sprawdzenie przez prawnika.</p>'
 glowa, *czesci = re.split(r'<!--(REGULAMIN|PRYWATNOSC)-->', dok)
