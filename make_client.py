@@ -54,19 +54,23 @@ ZAM_CSS = """<style>
 """
 
 
-def add_locked(s, full, kw):
+def dni_tekst(kw):
+    a, b = (datetime.fromtimestamp(x / 1000, ZoneInfo('Europe/Warsaw')) for x in (kw[0], kw[1] - 1))
+    M = 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia'.split()
+    dni = '%d %s' % (b.day, M[b.month - 1])
+    if a.date() != b.date():
+        dni = ('%d' % a.day if a.month == b.month else '%d %s' % (a.day, M[a.month - 1])) + (' i ' if (b.date() - a.date()).days == 1 else '–') + dni
+    return dni
+
+
+def add_locked(s, full, kw, dni=None):
     import importlib.util, os
     sp = importlib.util.spec_from_file_location('tasiemki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasiemki.py'))
     t = importlib.util.module_from_spec(sp)
     sp.loader.exec_module(t)
     tz = ZoneInfo('Europe/Warsaw')
     A = t.run_js(full, datetime.now(tz), ";print('@@'+JSON.stringify([...M,...BK].map(m=>[m.sp||'f',m.d,m.time,m.h,m.a,m.l,m.tbc||0])))")
-    a, b = (datetime.fromtimestamp(x / 1000, tz) for x in (kw[0], kw[1] - 1))
-    M = 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia'.split()
-    dni = '%d %s' % (b.day, M[b.month - 1])
-    if a.date() != b.date():
-        dni = ('%d' % a.day if a.month == b.month else '%d %s' % (a.day, M[a.month - 1])) + (' i ' if (b.date() - a.date()).days == 1 else '–') + dni
-    js = ZAM_JS.strip().replace('__ZAM__', json.dumps(A, ensure_ascii=False, separators=(',', ':'))).replace('__DNI__', dni)
+    js = ZAM_JS.strip().replace('__ZAM__', json.dumps(A, ensure_ascii=False, separators=(',', ':'))).replace('__DNI__', dni or dni_tekst(kw))
     for x, y in (('const ALL=()=>', 'let ALL=()=>'),
                  ('kwCut(DAYS,d=>kwD.includes(key(d)));', ''),
                  ('\nconst first=DAYS.find(d=>d>=now&&M.some(m=>m.d===key(d)))||DAYS[0];', '\nconst first=DAYS.find(d=>d>=now&&kwD.includes(key(d)))||DAYS.find(d=>key(d)===kw0)||DAYS[0];'),
@@ -77,12 +81,13 @@ def add_locked(s, full, kw):
     return s
 
 
-def strip_window(s, kw):
-    """Usuwa z pliku mecze, oferte, kupony i tasiemki spoza okna (stare, rozliczone zostaja do statystyk)."""
-    tz = ZoneInfo('Europe/Warsaw')
-    kick = lambda d, t: datetime.fromisoformat(d + 'T' + t).replace(tzinfo=tz).timestamp() * 1000
-    inn = lambda x: kw[0] <= x < kw[1]
-    segs, first, days = [], {}, set()
+def kick(d, t):
+    return datetime.fromisoformat(d + 'T' + t).replace(tzinfo=ZoneInfo('Europe/Warsaw')).timestamp() * 1000
+
+
+def rozloz(s):
+    """Listy meczow w pliku: [(sport, poczatek, koniec, [((dzien, godzina) albo None, tekst)])] i pierwszy mecz kazdego dnia."""
+    segs, first = [], {}
     for sp, start, end, el in (('f', 'const M=[', '\nconst NOTE=', r"\n \{d:'([\d-]+)',time:'([\d:]+)'"), ('b', 'const BK=[', '\nconst BNOTE=', r"\n b\('([\d-]+)','([\d:]+)'")):
         a = s.index(start) + len(start)
         b = s.rindex(']', a, s.index(end, a))
@@ -104,6 +109,16 @@ def strip_window(s, kw):
                 for d, t in pary:
                     first[sp + d] = min(first.get(sp + d, 9e15), kick(d, t))
         segs.append((sp, a, b, items))
+    return segs, first
+
+
+def strip_window(s, kw):
+    """Usuwa z pliku mecze, oferte, kupony i tasiemki spoza okna (stare, rozliczone zostaja do statystyk).
+    Te same zasady ma serwer/worker.js (funkcja zloz): zmieniaj oba miejsca naraz."""
+    tz = ZoneInfo('Europe/Warsaw')
+    inn = lambda x: kw[0] <= x < kw[1]
+    segs, first = rozloz(s)
+    days = set()
     full = lambda k: inn(first.get(k, 0))
     good = lambda sp, d, t: inn(kick(d, t)) or full(sp + d)
     for sp, a, b, items in segs:
@@ -130,7 +145,7 @@ def add_window(s, kw, first=None, cut=()):
         a = 'kwG={};'
         assert js.count(a) == 1
         js = js.replace(a, 'kwG=%s;' % json.dumps({k: int(v) for k, v in first.items()}))
-        js = re.sub(r'const kwZ=.*', 'const kwZ=[...%s,...[...M,...BK].filter(m=>!kwM(m)&&kick(m)<KW[0]).map(m=>[m.d])].filter(x=>kwD.includes(x[0])).length;' % json.dumps(cut), js)
+        js = re.sub(r'const kwZ=.*', 'const kwZ=[...%s,...[...M,...BK].filter(m=>!kwM(m)&&kick(m)<KW[0]).map(m=>[m.d])].filter(x=>kwD.includes(x[0])).length;' % (cut if isinstance(cut, str) else json.dumps(cut, separators=(',', ':'))).replace('\\', r'\\'), js)
     for a, b in (("||DAYS[1];\nlet sel", "||DAYS[0];\nlet sel"), ("const first=DAYS.find", js + "\nconst first=DAYS.find"),
                  ('  <div class="info" id="info">', '  <div class="info" id="kd"></div>\n  <div class="info" id="info">'),
                  ("  if(!A.length){$('dayc').innerHTML=", "  if(G.length&&!kwFull((G[0].sp||'f')+G[0].d)){$('dayc').innerHTML='<h3 class=\"sec\">Kupon dnia</h3><p class=\"miss\">Kupon z tego dnia zaczął się przed startem Twojego pakietu, więc go nie ma. Pojedyncze mecze i ich analizy masz niżej.</p>';return}\n  if(!A.length){$('dayc').innerHTML="),
@@ -138,6 +153,23 @@ def add_window(s, kw, first=None, cut=()):
                   "start({});kwInfo();setInterval(kwInfo,30000);if(!M.some(m=>m.d===key(sel))&&BK.some(m=>m.d===key(sel)))document.querySelector('.sports [data-sp=\"b\"]').click();")):
         assert s.count(a) == 1, (a[:60], s.count(a))
         s = s.replace(a, b)
+    return s
+
+
+def bez_balansu(s):
+    s, n = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)
+
+    # kupony dnia zostaja te same co w pelnej wersji, ale bez stawek, dat postawienia i tasiemek
+    def bets(m):
+        b = [{k: x[k] for k in ('typ', 'sp', 'd', 'k', 'mp', 'L')} for x in json.loads(m.group(1)) if x['typ'] == 'd']
+        return '/*BET*/const BETS=%s;/*BETEND*/' % json.dumps(b, ensure_ascii=False, separators=(',', ':'))
+    s, nb = re.subn(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND\*/', bets, s, flags=re.S)
+    return s, n, nb
+
+
+def klient(s):
+    s, n, nb = bez_balansu(s)
+    assert (n, nb) == (3, 1), (n, nb)
     return s
 
 
@@ -154,13 +186,7 @@ def main():
         end += timedelta(days=1)
     ms = int(end.timestamp() * 1000)
     s = open(src, encoding='utf-8').read()
-    s, n = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)
-
-    # kupony dnia zostaja te same co w pelnej wersji, ale bez stawek, dat postawienia i tasiemek
-    def bets(m):
-        b = [{k: x[k] for k in ('typ', 'sp', 'd', 'k', 'mp', 'L')} for x in json.loads(m.group(1)) if x['typ'] == 'd']
-        return '/*BET*/const BETS=%s;/*BETEND*/' % json.dumps(b, ensure_ascii=False, separators=(',', ':'))
-    s, nb = re.subn(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND\*/', bets, s, flags=re.S)
+    s, n, nb = bez_balansu(s)
     if kd == '__KW__':  # symulacja: okno wstawia panel
         s = add_window(s, kd)
     elif kd:
@@ -171,7 +197,7 @@ def main():
         t0 = datetime.fromisoformat(t0).replace(tzinfo=ZoneInfo('Europe/Warsaw'))
         kw = [int(x.timestamp() * 1000) for x in (t0, t0 + timedelta(days=int(ile)))]
         s, first, cut = strip_window(s, kw)
-        s = add_window(s, json.dumps(kw), first, cut)
+        s = add_window(s, json.dumps(kw, separators=(',', ':')), first, cut)
         if zam:
             s = add_locked(s, full, kw)
     lock = ("<script>\n{const KON=%d;if(Date.now()>=KON){document.body.innerHTML='<main style=\"display:block;max-width:420px;margin:20vh auto;padding:24px;text-align:center\">"

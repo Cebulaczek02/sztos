@@ -103,7 +103,10 @@ def main():
                 print('Dodatkowy kod', i, 'wygasl', xdo, '- pominiety')
         payload = json.dumps(encrypt(items))
         gate = open(GATE, encoding='utf-8').read()
-        open(dst, 'w', encoding='utf-8').write(gate.replace('__PAYLOAD__', payload))
+        serwer = json.load(open(os.path.join(os.path.dirname(GATE), 'oferta.json'), encoding='utf-8'))['serwer']
+        if serwer and not re.fullmatch(r'https://[a-z0-9.-]+', serwer):
+            sys.exit('Zly adres serwera w oferta.json')
+        open(dst, 'w', encoding='utf-8').write(gate.replace('__SERWER__', serwer).replace('__PAYLOAD__', payload))
     else:
         html = open(src, encoding='utf-8').read()
         m = re.search(r'<script id="payload" type="application/json">(.*?)</script>', html, re.S)

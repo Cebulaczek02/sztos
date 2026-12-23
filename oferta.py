@@ -9,7 +9,7 @@ import datetime, html, importlib.util, json, os, re, sys
 G = os.path.dirname(os.path.abspath(__file__))
 sp = importlib.util.spec_from_file_location('t', G + '/tasiemki.py'); t = importlib.util.module_from_spec(sp); sp.loader.exec_module(t)
 O = json.load(open(G + '/oferta.json', encoding='utf-8'))
-brak = [k for k in ('sprzedawca', 'adres', 'mail', 'telefon') if not O[k].strip()] + ([] if re.fullmatch(r'https://\S+', O['serwer']) else ['serwer'])
+brak = [k for k in ('sprzedawca', 'adres', 'mail', 'telefon') if not O[k].strip()] + ([] if re.fullmatch(r'https://[a-z0-9.-]+', O['serwer']) else ['serwer'])
 if O['wlaczone'] and brak:
     sys.exit('Nie włączam płatności, brakuje: ' + ', '.join(brak))
 r = t.run_js(open(sys.argv[1], encoding='utf-8').read(), datetime.datetime.now(datetime.timezone.utc), r'''

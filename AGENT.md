@@ -163,3 +163,10 @@ Start: od chwili zakupu albo wybrana data i godzina, najpóźniej 3 dni naprzód
 ## Strona z ofertą i płatność
 `python3 -I oferta.py ../index.html` tworzy `oferta.html`, `regulamin.html` i `prywatnosc.html`; uruchamiaj przy każdej aktualizacji. Kto nie wpisał jeszcze kodu, trafia z adresu głównego na ofertę; „Mam kod” prowadzi do `./#kod`.
 Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, bez haseł i kluczy API). Strona wysyła na serwer POST z JSON `{dni,start,email,wiek18,regulamin,kodPrzed14Dniami}` (`start`: `od razu` albo `RRRR-MM-DD`) i oczekuje `{url}` do płatności w domenie tpay.com. Serwera jeszcze nie ma; bez niego płatności nie da się włączyć. Płatność włącza `"wlaczone": true`, dopiero po zgodzie Tpay na typy sportowe, sprawdzeniu regulaminu i na wyraźne polecenie użytkownika.
+
+## Serwer kodów (`serwer/worker.js`, `serwer.py`)
+- Cloudflare Worker + D1. Uruchomienie: `serwer/INSTRUKCJA.md`. Klucze wpisuje właściciel w Cloudflare; klucz ADMIN jest w `../serwer-klucz.txt` (nigdy w repozytorium).
+- Kupione kody mają 8 cyfr i sprawdza je serwer. Kody 6-cyfrowe otwiera `index.html` jak dotąd. Gdy `serwer` w `oferta.json` jest pusty, ekran kodu przyjmuje tylko 6 cyfr.
+- Punkty: `/zamow` (cena liczona na serwerze, zwraca `{url}`), `/tpay` (powiadomienie; o wpłacie decyduje zapytanie do Tpay), `/stan` (powrót z płatności, `?z=id.token`), `/kod` (jedno urządzenie, 2 przeniesienia), `/admin/*`.
+- Po każdej aktualizacji, gdy serwer działa: `python3 -I serwer.py wyslij ../index.html`. Kod bez płatności: `serwer.py kod DNI [data]`; pomoc klientowi: `lista`, `odblokuj KOD`, `wylacz KOD`.
+- `zloz()` w Workerze ma te same zasady co `strip_window()` w `make_client.py`: zmieniaj oba naraz i porównaj wyniki.

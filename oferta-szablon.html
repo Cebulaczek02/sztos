@@ -26,14 +26,14 @@ fieldset{border:0;padding:0;display:grid;gap:10px}legend,.lab{font-weight:600;ma
 .pk{display:grid;grid-template-columns:22px 1fr auto;gap:13px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s}.pk:hover{border-color:rgba(255,255,255,.3)}.pk:has(:checked){border-color:var(--vi);background:rgba(124,58,237,.2)}
 .pk b{display:block;font-size:18px;font-weight:600}.pk small{color:var(--mute);font-size:15px}.pk strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 input[type=radio],input[type=checkbox]{width:21px;height:21px;accent-color:var(--vi);margin:0}
-.lab{margin-top:24px}input[type=email]{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:#0e111a;padding:0 16px;font-size:17px}input::placeholder{color:#7d869a}
+.lab{margin-top:24px}input[type=email],input[type=text]{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:#0e111a;padding:0 16px;font-size:17px}input::placeholder{color:#7d869a}
 :focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
 .hint{font-size:15px;color:var(--mute);margin-top:7px}.err{color:#fca5a5;font-size:15px;margin-top:7px}
 .ck{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:13px 0;font-size:16px;line-height:1.42;cursor:pointer}.cks{margin-top:14px;border-top:1px solid var(--line)}.ck+.ck{border-top:1px solid var(--line)}.ck a{color:#c4b5fd}
 .warn{background:#33240c;color:#fde68a;border-radius:14px;padding:12px 15px;margin:8px 0 16px;font-size:16px}
 .btn{width:100%;min-height:56px;border:0;border-radius:16px;background:#7c3aed;color:#fff;font-weight:600;font-size:18px;transition:background .2s;display:flex;align-items:center;justify-content:center;text-decoration:none}.btn:hover{background:#6d28d9}.btn[disabled]{background:#252a39;color:var(--mute);cursor:not-allowed}
 .foot{color:var(--mute);font-size:15px;margin-top:20px;text-align:center}.foot p+p{margin-top:8px}.foot b{color:var(--ink)}.foot a{color:#c4b5fd}
-.code{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:20px 0}.code i{font-style:normal;text-align:center;border:1px solid var(--vi);background:rgba(124,58,237,.18);border-radius:12px;padding:12px 0;font-size:24px;font-weight:600}
+.code{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin:20px 0}.code i{font-style:normal;text-align:center;border:1px solid var(--vi);background:rgba(124,58,237,.18);border-radius:12px;padding:12px 0;font-size:24px;font-weight:600}
 dl{margin:0 0 20px}dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--mute)}dd{margin:0;font-weight:500;text-align:right;overflow-wrap:anywhere}
 .pk{width:100%;text-align:left;background:none;grid-template-columns:1fr auto 14px}.pk::after{content:"›";color:var(--mute);font-size:24px;line-height:1}
 .pk.o{grid-template-columns:22px 1fr}.pk.o::after{content:none}
@@ -60,22 +60,27 @@ dl{margin:0 0 20px}dl div{display:flex;justify-content:space-between;gap:14px;pa
   <button class="btn" id="n2">Dalej</button></section>
 <form class="panel" id="k3" novalidate hidden><button type="button" class="back" data-to="k2">‹ Zmień start</button><h1>Podsumowanie</h1>
   <dl style="margin-top:14px"><div><dt>Pakiet</dt><dd class="v1"></dd></div><div><dt>Mecze</dt><dd class="v2"></dd></div><div id="ow"><dt>Oszczędzasz</dt><dd id="ov"></dd></div></dl>
-  <label class="lab" for="em" style="margin-top:0">Gdzie wysłać kod?</label><input type="email" id="em" autocomplete="email" inputmode="email" placeholder="Twój e-mail" aria-describedby="ee">
+  <label class="lab" for="im" style="margin-top:0">Imię i nazwisko</label><input type="text" id="im" autocomplete="name" maxlength="80" aria-describedby="ie">
+  <p class="err" id="ie" role="alert" hidden>Wpisz imię i nazwisko. Wymaga go operator płatności.</p>
+  <label class="lab" for="em">Gdzie wysłać kod?</label><input type="email" id="em" autocomplete="email" inputmode="email" placeholder="Twój e-mail" aria-describedby="ee">
   <p class="err" id="ee" role="alert" hidden>Wpisz poprawny e-mail, na przykład jan@poczta.pl.</p>
   <div class="cks"><label class="ck"><input type="checkbox" class="rq"><span>Mam ukończone 18 lat i akceptuję <a href="regulamin.html" target="_blank">regulamin</a> oraz <a href="prywatnosc.html" target="_blank">politykę prywatności</a>.</span></label>
   <label class="ck"><input type="checkbox" class="rq"><span>Chcę dostać kod przed upływem 14 dni i wiem, że po jego otrzymaniu tracę prawo do odstąpienia od umowy.</span></label></div>
   <p class="err" id="ce" role="alert" hidden>Zaznacz obie zgody, żeby przejść dalej.</p>
   <p class="warn">To analizy, a nie gwarancja wygranej. Możesz stracić postawione pieniądze.</p>
   <button class="btn" id="pay"></button><p class="err" id="pe" role="alert" hidden>Nie udało się otworzyć płatności. Żadna kwota nie została pobrana. Spróbuj jeszcze raz.</p><p class="hint" id="wk" hidden>Sprzedaż jeszcze nie ruszyła. Na razie nic nie zapłacisz.</p></form>
+<section class="panel" id="k4" hidden><h1 id="h4" role="status">Sprawdzam wpłatę…</h1><p class="sub" id="p4">To zwykle trwa kilka sekund. Nie zamykaj strony.</p>
+  <div id="ok4" hidden><div class="code" id="c4"></div><a class="btn" id="a4">Otwórz aplikację</a><p class="hint">Kod działa na jednym urządzeniu naraz.</p></div>
+  <button class="btn" type="button" id="r4" hidden>Sprawdź ponownie</button></section>
 <section class="txt"><h2>Co dostajesz</h2><ul><li><b>Analizy meczów:</b> forma, kontuzje, kontekst i szanse.</li><li><b>Kupony dnia:</b> z kursem około 2, 5 i 10, gdy dane na to pozwalają.</li><li><b>Tasiemki:</b> długie kupony dla zabawy.</li></ul></section>
-<section class="txt"><h2>Jak to działa</h2><ol><li>Wybierasz liczbę dni i start.</li><li>Płacisz raz. Nic się samo nie odnawia.</li><li>Dostajesz e-mailem 6-cyfrowy kod i wpisujesz go po kliknięciu „Mam kod”.</li></ol></section>
+<section class="txt"><h2>Jak to działa</h2><ol><li>Wybierasz liczbę dni i start.</li><li>Płacisz raz. Nic się samo nie odnawia.</li><li>Dostajesz e-mailem 8-cyfrowy kod i wpisujesz go po kliknięciu „Mam kod”.</li></ol></section>
 <section class="txt"><h2>Zanim kupisz</h2><ul><li>Typy to szacunki, a nie gwarancja wygranej.</li><li>Nie przyjmujemy zakładów ani pieniędzy na grę.</li><li>Nie każdy mecz ma analizę. Pojawiają się zwykle 1–2 dni przed meczem.</li></ul></section>
 <div class="foot"><p><b>18+</b> Hazard może uzależniać. Telefon zaufania: <span style="white-space:nowrap">801 889 880</span>, codziennie 17:00–22:00.</p><p><a href="regulamin.html">Regulamin</a> · <a href="prywatnosc.html">Polityka prywatności</a></p><p>@KONTAKT@</p></div>
 </main>
 <script>
 const O=@OFERTA@,D=@DANE@,$=i=>document.getElementById(i),DZ=864e5,Q=s=>[...document.querySelectorAll(s)];
 let N=1,Z=20,W=[0,0];
-const show=v=>{['k1','k2','k3'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0)};
+const show=v=>{['k1','k2','k3','k4'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0)};
 const cz=t=>new Date(t).toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'numeric'}),dz=n=>{const d=new Date();return +new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)};
 let S=1; // wybrany dzień startu: za 1, 2 albo 3 dni
 const odr=()=>document.querySelector('[name=st]:checked').value==='0',kiedy=()=>odr()?'przez '+PK()+' od zakupu':N===1?cz(W[0]):cz(W[0])+' – '+cz(W[1]-1);
@@ -100,15 +105,25 @@ const DZIEN=+document.querySelector('.pk[data-n="1"]').dataset.z,osz=(n,z)=>n*DZ
 Q('.osz').forEach(e=>e.textContent='Oszczędzasz '+osz(+e.dataset.n,+e.dataset.z)+' zł');
 const wyp=()=>{$('ow').hidden=osz(N,Z)<=0;$('ov').textContent=osz(N,Z)+' zł ('+N+' × '+DZIEN+' zł = '+N*DZIEN+' zł)';Q('.v1').forEach(e=>e.textContent=PK()+', '+Z+' zł');Q('.v2').forEach(e=>e.textContent=kiedy())};
 $('n2').onclick=()=>{start();if($('n2').disabled)return;wyp();$('pay').textContent=O?'Zapłać '+Z+' zł':'Sprzedaż wkrótce';$('pay').disabled=!O;$('wk').hidden=!!O;show('k3')};
-const zg=()=>Q('.rq').every(c=>c.checked),em=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('em').value.trim());
-$('em').oninput=()=>{if(em())$('ee').hidden=true};Q('.rq').forEach(c=>c.onchange=()=>{if(zg())$('ce').hidden=true});
+const zg=()=>Q('.rq').every(c=>c.checked),im=()=>$('im').value.trim().length>2,em=()=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('em').value.trim());
+$('im').oninput=()=>{if(im())$('ie').hidden=true};$('em').oninput=()=>{if(em())$('ee').hidden=true};Q('.rq').forEach(c=>c.onchange=()=>{if(zg())$('ce').hidden=true});
+const BL=$('pe').textContent;
 // Zamówienie idzie na serwer Sztosa. Serwer sam ustala cenę, tworzy płatność i oddaje jej adres, a kod wysyła po potwierdzonej wpłacie
-$('k3').onsubmit=async e=>{e.preventDefault();if(!O)return;$('pe').hidden=true;$('ee').hidden=em();$('ce').hidden=zg();
-  if(!em()){$('em').focus();return}if(!zg()){document.querySelector('.rq:not(:checked)').focus();return}
+$('k3').onsubmit=async e=>{e.preventDefault();if(!O)return;$('pe').hidden=true;$('ie').hidden=im();$('ee').hidden=em();$('ce').hidden=zg();
+  if(!im()){$('im').focus();return}if(!em()){$('em').focus();return}if(!zg()){document.querySelector('.rq:not(:checked)').focus();return}
   start();if($('n2').disabled){show('k2');return}wyp();const b=$('pay'),t=b.textContent;b.disabled=true;b.textContent='Otwieram płatność…';
-  try{const d=new Date(W[0]),p=x=>String(x).padStart(2,'0'),r=await fetch(O.serwer,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dni:N,start:odr()?'od razu':d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),email:$('em').value.trim(),wiek18:true,regulamin:true,kodPrzed14Dniami:true})}),u=new URL((await r.json()).url);
-    if(!r.ok||u.protocol!=='https:'||!/(^|\.)tpay\.com$/.test(u.hostname))throw 0;location.href=u.href}
-  catch(x){$('pe').hidden=false;b.disabled=false;b.textContent=t}};
+  try{const d=new Date(W[0]),p=x=>String(x).padStart(2,'0'),r=await fetch(O.serwer+'/zamow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dni:N,start:odr()?'od razu':d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),imie:$('im').value.trim(),email:$('em').value.trim(),wiek18:true,regulamin:true,kodPrzed14Dniami:true})}),j=await r.json();if(!r.ok)throw j.tekst||0;const u=new URL(j.url);
+    if(u.protocol!=='https:'||!/(^|\.)tpay\.com$/.test(u.hostname))throw 0;location.href=u.href}
+  catch(x){$('pe').textContent=typeof x==='string'?x:BL;$('pe').hidden=false;b.disabled=false;b.textContent=t}};
+// Powrót z płatności: ?z=zamówienie.tajny-numer. Pytamy serwer o wpłatę i od razu pokazujemy kod
+const qs=new URLSearchParams(location.search),ZM=qs.get('z');
+async function wplata(){const S=(h,p)=>{$('h4').textContent=h;$('p4').textContent=p};$('r4').hidden=true;S('Sprawdzam wpłatę…','To zwykle trwa kilka sekund. Nie zamykaj strony.');
+  for(let i=0;i<20;i++){let j={};try{const r=await fetch(O.serwer+'/stan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({z:ZM})});j=await r.json()}catch(e){}
+    if(j.stan==='oplacone'){S('Zapłacone. Oto Twój kod','Wysyłamy go też na '+j.email+'.');$('c4').innerHTML=[...j.kod].map(x=>'<i>'+(+x)+'</i>').join('');$('c4').setAttribute('aria-label','Kod '+j.kod);$('a4').href='./#k='+j.kod;$('ok4').hidden=false;return}
+    if(j.blad==='brak'||j.stan==='wylaczone'){S('Nie ma takiego zamówienia','Sprawdź e-mail z kodem albo napisz do nas.');return}
+    await new Promise(r=>setTimeout(r,i<8?3000:6000))}
+  S('Jeszcze nie widzimy wpłaty','Jeśli płatność się udała, kod przyjdzie e-mailem. Możesz też sprawdzić ponownie. Nie płać drugi raz.');$('r4').hidden=false}
+if(O&&ZM){show('k4');$('r4').onclick=wplata;if(qs.get('blad')){$('h4').textContent='Płatność nie doszła do skutku';$('p4').textContent='Jeśli jednak pieniądze zeszły z konta, sprawdź ponownie i nie płać drugi raz.';$('r4').hidden=false}else wplata()}
 </script>
 </body>
 </html>

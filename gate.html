@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b0d13">
 <title>Sztos</title>
-<script>try{if(location.hash!=='#kod'&&!localStorage.sztosKod&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('oferta.html')}catch(e){}</script>
+<script>try{if(!/^#(kod$|k=)/.test(location.hash)&&!localStorage.sztosKod&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('oferta.html')}catch(e){}</script>
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Sztos">
@@ -26,6 +26,7 @@ p{color:#9aa1b5;font-size:14px;margin:6px 0 22px}
 .dots i{width:min(42px,calc((100% - 30px)/6));height:46px;border-radius:14px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);display:grid;place-items:center;font-style:normal;font-size:22px;transition:.2s}
 .dots i.on{border-color:#a78bfa;background:rgba(139,92,246,.16)}
 .dots i.on::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+.dots.d8{gap:4px}.dots.d8 i{border-radius:10px;width:calc((100% - 28px)/8)}
 .err .dots{animation:sh .4s}.err .dots i{border-color:#f87171}
 @keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
@@ -41,12 +42,13 @@ input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 <form class="card" id="f" autocomplete="off">
   <div class="logo"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M23.5 5 11 22.5h7.5L15.5 35 29 16.5h-7.6z" fill="#fff"/></svg></div>
   <h1>Sztos</h1>
-  <p>Wpisz 6-cyfrowy PIN</p>
+  <p>Wpisz swój kod</p>
   <label for="pin" style="position:absolute;left:-9999px">PIN</label>
-  <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off">
+  <input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off">
   <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="pad"></div>
   <div class="msg" id="msg" role="status"></div>
+  <button type="button" id="prz" hidden style="border:0;border-radius:14px;background:#7c3aed;color:#fff;font:600 15px inherit;font-family:inherit;padding:13px 18px;margin:6px 0;cursor:pointer">Przenieś na to urządzenie</button>
   <a href="oferta.html" style="display:inline-block;padding:10px;color:#c4b5fd;font-size:14px">Nie masz kodu? Zobacz pakiety</a>
 </form>
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -55,12 +57,25 @@ input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 let P=JSON.parse(document.getElementById('payload').textContent);
 // Telefon potrafi trzymać starą stronę w pamięci: od razu dociągamy najnowszą wersję z serwera (bez sieci zostaje ta z pamięci)
 const fresh=fetch(location.pathname+'?f='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{const e=h&&new DOMParser().parseFromString(h,'text/html').getElementById('payload'),n=e&&JSON.parse(e.textContent);if(n&&n.v===P.v&&n.x)P=n}).catch(()=>{});
-const f=document.getElementById('f'),inp=document.getElementById('pin'),msg=document.getElementById('msg'),dots=[...document.querySelectorAll('.dots i')],pad=document.querySelector('.pad');
+const f=document.getElementById('f'),inp=document.getElementById('pin'),msg=document.getElementById('msg'),box=document.querySelector('.dots'),prz=document.getElementById('prz'),SRV='__SERWER__',pad=document.querySelector('.pad');
 let v='',busy=false;
 ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;if(!k){b.style.visibility='hidden'}if(k==='⌫'){b.className='x';b.setAttribute('aria-label','Usuń')}b.onclick=()=>key(k);pad.appendChild(b)});
 document.addEventListener('keydown',e=>{if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫')});
-function show(){dots.forEach((d,i)=>d.classList.toggle('on',i<v.length))}
-function key(k){if(busy)return;f.classList.remove('err');msg.textContent='';if(k==='⌫')v=v.slice(0,-1);else if(v.length<6)v+=k;show();if(v.length===6)go()}
+// Kody 6-cyfrowe otwiera sama strona, 8-cyfrowe (kupione) sprawdza serwer
+let czekaj=0;
+function show(){const n=v.length>6?8:6;while(box.children.length<n)box.append(document.createElement('i'));while(box.children.length>n)box.lastChild.remove();box.classList.toggle('d8',n===8);[...box.children].forEach((d,i)=>d.classList.toggle('on',i<v.length))}
+function key(k){if(busy)return;f.classList.remove('err');msg.textContent='';if(k==='⌫')v=v.slice(0,-1);else if(v.length<(SRV?8:6))v+=k;prz.hidden=true;show();clearTimeout(czekaj);if(v.length===8)kup();else if(v.length===6)czekaj=setTimeout(go,SRV?900:0)}
+const otworz=html=>{try{localStorage.sztosKod='1'}catch(e){}history.replaceState(null,'',location.pathname);document.open();document.write(html);document.close()};
+const zle=t=>{busy=false;f.classList.remove('busy');f.classList.add('err');msg.textContent=t;v='';setTimeout(show,350)};
+// Numer urządzenia: losowy, zapisany tylko w tej przeglądarce
+function urz(){let u;try{u=localStorage.sztosUrz}catch(e){}if(!/^[0-9a-f]{32}$/.test(u||'')){u=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.sztosUrz=u}catch(e){}}return u}
+async function kup(kod=v,przenies=false){
+  busy=true;prz.hidden=true;f.classList.add('busy');msg.textContent='Otwieram…';
+  try{const r=await fetch(SRV+'/kod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kod,urz:urz(),przenies})});
+    if(r.ok){otworz(await r.text());return}
+    const j=await r.json();zle(j.tekst+(j.zostalo?' Przeniesienia, które zostały: '+j.zostalo+'.':''));
+    if(j.zostalo){prz.hidden=false;prz.onclick=()=>kup(kod,true)}
+  }catch(e){zle('Brak połączenia. Spróbuj jeszcze raz.')}}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function go(){
   busy=true;f.classList.add('busy');msg.textContent='Otwieram…';
@@ -79,12 +94,12 @@ async function go(){
     const z=new Uint8Array(ct.length);
     blocks.forEach((bl,i)=>{const k=new Uint8Array(bl),o=i*32;for(let j=0;j<32&&o+j<ct.length;j++)z[o+j]=ct[o+j]^k[j]});
     const html=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
-    try{localStorage.sztosKod='1'}catch(e){}
-    document.open();document.write(html);document.close();
+    otworz(html);
   }catch(e){
-    busy=false;f.classList.remove('busy');f.classList.add('err');msg.textContent=e==='pin'?'Zły PIN, spróbuj jeszcze raz':'Nie udało się otworzyć. Odśwież stronę.';v='';setTimeout(show,350);
+    zle(e==='pin'?'Zły kod, spróbuj jeszcze raz':'Nie udało się otworzyć. Odśwież stronę.');
   }
 }
+const lk=SRV&&location.hash.match(/^#k=(\d{8})$/);if(lk){v=lk[1];show();kup()}
 })();
 </script>
 </body>
