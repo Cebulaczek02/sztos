@@ -157,5 +157,5 @@ python3 sb_tasiemki.py /tmp/app.html 2026-12-21 2026-12-22
 ```
 
 ## Pakiety na mecze (1, 3 albo 30 dni)
-Klient kupuje mecze zaczynające się w wybranym czasie, a nie dostęp na godziny: `python3 -I make_client.py app.html klient.html okno:RRRR-MM-DDTGG:MM/DNI`.
+Klient kupuje mecze zaczynające się w wybranym czasie, a nie dostęp na godziny: `python3 -I make_client.py app.html klient.html okno:RRRR-MM-DDTGG:MM/DNI`. Z dopiskiem `/zamazane` pozostałe dni są widoczne jako terminarz, a kupony i analizy są zamazane (pod spodem wypełniacz, nie prawdziwe typy). Kolejne kody pakietów: `SZTOS_EXTRA2_PIN`/`SZTOS_EXTRA2_DO`, `SZTOS_EXTRA3_…` i następne pliki w `build.py encrypt`.
 Start: od chwili zakupu albo wybrana data i godzina, najpóźniej 3 dni naprzód. Pliku nie blokuje czas. Kupon dnia jest tylko wtedy, gdy pierwszy mecz dnia zaczyna się w pakiecie.

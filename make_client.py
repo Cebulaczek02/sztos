@@ -5,6 +5,8 @@ Uzycie: python3 -I make_client.py app.html klient.html 2026-12-27
 Zamiast dnia mozna podac dokladna chwile, np. 2026-12-24T03:30 (kod na 24 godziny).
 Pakiet na mecze z wybranego czasu: python3 -I make_client.py app.html klient.html okno:2026-12-24T18:00/3   (od kiedy / ile dni)
   Klient widzi mecze, kupony i tasiemki tylko z tego czasu; reszty nie ma w pliku. Dostep sie potem nie zamyka.
+  Z dopiskiem /zamazane (okno:2026-12-24T00:00/2/zamazane) pozostale dni sa widoczne, ale kupony i analizy sa zamazane
+  (pod rozmyciem jest wypelniacz, nie prawdziwe typy).
 Dostep konczy sie po podanym dniu (czas polski): aplikacja sie blokuje, a build.py przestaje dolaczac te wersje.
 """
 import json, re, sys
@@ -27,6 +29,52 @@ const kwT=t=>new Date(t).toLocaleString('pl-PL',{timeZone:'Europe/Warsaw',day:'n
 function kwInfo(){const A=[...M,...BK].filter(kwM),n=A.filter(m=>kick(m)<=NOWT()).length;
   $('kd').innerHTML='<span>🎟️</span><div><b>Twoje mecze: od '+kwT(KW[0])+' do '+kwT(KW[1])+'.</b> '+(A.length?'Masz tu '+A.length+' '+(A.length===1?'mecz':A.length%10>1&&A.length%10<5&&(A.length%100<12||A.length%100>14)?'mecze':'meczów')+'.':'Mecze pojawią się po ogłoszeniu terminarza.')+(n?' Już się zaczęło: '+n+', więc kuponu z takim meczem nie postawisz w całości.':'')+(kwZ?' Wcześniejszych meczów z tych dni ('+kwZ+') nie ma w pakiecie, bo zaczęły się przed jego startem.':'')+'</div>'}
 """
+
+# Zamazane dni przed pakietem i po nim: ZAM to sam terminarz (sport, dzien, godzina, druzyny, liga), bez typow i kursow.
+ZAM_JS = r"""
+const ZAM=__ZAM__.map(([sp,d,time,h,a,l,tbc])=>({sp,d,time,h,a,l,tbc,src:[],z:1})).filter(m=>!kwM(m));
+ALL=()=>[...(sport==='b'?BK:M).filter(kwM),...ZAM.filter(m=>m.sp===(sport==='b'?'b':'f'))];
+const zTak='<div class="zlk"><b>🔒 Poza Twoim pakietem</b><span>Twój kod obejmuje mecze: __DNI__.</span></div>';
+const zNogi=n=>'<div class="cout">'+Array(n).fill('<div class="leg"><div><small>Drużyna – Drużyna</small><span>Typ jest zakryty</span></div><em><b>0,00</b>00%</em></div>').join('')+'</div>';
+const zKupon=(A,t)=>`<h3 class="sec">${t}</h3>${zTak}<div class="zbl" aria-hidden="true"><div class="pick" style="grid-template-columns:repeat(${A.length},minmax(0,1fr))">${A.map(k=>`<div class="zb"><span class="sk">00%</span><small>kurs</small><b>${k}</b></div>`).join('')}</div>${zNogi(3)}</div>`;
+const z0={days,list,detail,dayCard,bonus};
+days=function(){z0.days();$('days').querySelectorAll('button').forEach(b=>{if(!kwD.includes(b.dataset.k)){b.classList.add('zday');b.querySelector('span').insertAdjacentHTML('beforeend','<i class="zk" aria-label="Poza pakietem">🔒</i>')}})};
+list=function(){const g=z0.list();$('list').querySelectorAll('.match').forEach(b=>{if(g[b.dataset.i].z){b.querySelector('.pct').innerHTML='<div class="zbl" aria-hidden="true"><b>00%</b><br>00%</div>';b.querySelector('.cta').innerHTML='🔒 Poza Twoim pakietem<span>›</span>'}});return g};
+const zDet=f=>function(m){f(m);if(m&&m.z){const c=$('detail').querySelector('.soonc');c.className='card';c.innerHTML=zKupon(TM.map(x=>x<2?pl(x.toFixed(2)):x),'Kupon meczu i analiza')}};
+detail=zDet(z0.detail);
+dayCard=function(){if(G.length&&G.every(m=>m.z)){$('dayc').hidden=false;$('dayc').innerHTML=zKupon(TD,'Kupon dnia')}else z0.dayCard()};
+bonus=function(){z0.bonus();const c=[...$('bonus').querySelectorAll('.card')].find(x=>x.textContent.includes('najbliższej aktualizacji')),h='<div class="card">'+zKupon(TAS,'Tasiemki z innych dni')+'</div>';if(c)c.outerHTML=h;else $('bonus').insertAdjacentHTML('beforeend',h)};
+"""
+ZAM_CSS = """<style>
+.zbl{filter:blur(7px);user-select:none;-webkit-user-select:none;pointer-events:none}
+.zb{position:relative;text-align:center;padding:10px 6px;border-radius:14px;border:1px solid var(--line);background:var(--soft)}.zb small,.zb span{display:block}
+.zlk{margin:4px 0 14px;padding:12px 14px;border-radius:14px;background:linear-gradient(90deg,#7c3aed33,#2563eb33);border:1px solid #8b5cf666;font-size:14px}.zlk b{display:block;font-size:15px}
+.zday{opacity:.62}.zday .zk{display:block;font-style:normal;font-size:10px;line-height:1}
+</style>
+"""
+
+
+def add_locked(s, full, kw):
+    import importlib.util, os
+    sp = importlib.util.spec_from_file_location('tasiemki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasiemki.py'))
+    t = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(t)
+    tz = ZoneInfo('Europe/Warsaw')
+    A = t.run_js(full, datetime.now(tz), ";print('@@'+JSON.stringify([...M,...BK].map(m=>[m.sp||'f',m.d,m.time,m.h,m.a,m.l,m.tbc||0])))")
+    a, b = (datetime.fromtimestamp(x / 1000, tz) for x in (kw[0], kw[1] - 1))
+    M = 'stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia'.split()
+    dni = '%d %s' % (b.day, M[b.month - 1])
+    if a.date() != b.date():
+        dni = ('%d' % a.day if a.month == b.month else '%d %s' % (a.day, M[a.month - 1])) + (' i ' if (b.date() - a.date()).days == 1 else '–') + dni
+    js = ZAM_JS.strip().replace('__ZAM__', json.dumps(A, ensure_ascii=False, separators=(',', ':'))).replace('__DNI__', dni)
+    for x, y in (('const ALL=()=>', 'let ALL=()=>'),
+                 ('kwCut(DAYS,d=>kwD.includes(key(d)));', ''),
+                 ('\nconst first=DAYS.find(d=>d>=now&&M.some(m=>m.d===key(d)))||DAYS[0];', '\nconst first=DAYS.find(d=>d>=now&&kwD.includes(key(d)))||DAYS.find(d=>key(d)===kw0)||DAYS[0];'),
+                 ('\nstart({});kwInfo();', '\n' + js + '\nstart({});kwInfo();'),
+                 ('</head>', ZAM_CSS + '</head>')):
+        assert s.count(x) == 1, (x[:60], s.count(x))
+        s = s.replace(x, y)
+    return s
 
 
 def strip_window(s, kw):
@@ -116,11 +164,16 @@ def main():
     if kd == '__KW__':  # symulacja: okno wstawia panel
         s = add_window(s, kd)
     elif kd:
-        t0, ile = kd.split('/')
+        t0, ile, *zam = kd.split('/')
+        if zam not in ([], ['zamazane']):
+            sys.exit('Po liczbie dni moze byc tylko /zamazane')
+        full = s
         t0 = datetime.fromisoformat(t0).replace(tzinfo=ZoneInfo('Europe/Warsaw'))
         kw = [int(x.timestamp() * 1000) for x in (t0, t0 + timedelta(days=int(ile)))]
         s, first, cut = strip_window(s, kw)
         s = add_window(s, json.dumps(kw), first, cut)
+        if zam:
+            s = add_locked(s, full, kw)
     lock = ("<script>\n{const KON=%d;if(Date.now()>=KON){document.body.innerHTML='<main style=\"display:block;max-width:420px;margin:20vh auto;padding:24px;text-align:center\">"
             "<h1 style=\"font-size:26px;margin-bottom:10px\">Dostęp wygasł</h1><p>Ten kod działał do %s.</p></main>';throw new Error('Dostęp wygasł')}"
             "setInterval(()=>{if(Date.now()>=KON)location.reload()},30000);\n") % (ms, d if 'T' in do else d + ' włącznie')
@@ -133,7 +186,7 @@ def main():
     if (n, nb, nl, nu) != (3, 1, 1, 1) or bad:
         sys.exit('Blad wersji klienta: %s %s' % ((n, nb, nl, nu), bad))
     open(dst, 'w', encoding='utf-8').write(s)
-    print('OK: %s (%s)' % (dst, 'mecze od ' + kd + ' dni' if kd else 'dostep do ' + d))
+    print('OK: %s (%s)' % (dst, 'mecze od ' + kd if kd else 'dostep do ' + d))
 
 
 if __name__ == '__main__':

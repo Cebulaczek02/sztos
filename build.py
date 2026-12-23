@@ -64,7 +64,7 @@ def decrypt(p, pin):
 
 
 def main():
-    if len(sys.argv) not in (4, 5, 6, 7) or sys.argv[1] not in ('encrypt', 'decrypt'):
+    if len(sys.argv) < 4 or sys.argv[1] not in ('encrypt', 'decrypt'):
         sys.exit(__doc__)
     pin = os.environ.get('SZTOS_PIN', '')
     if not re.fullmatch(r'\d{6}', pin):
@@ -87,16 +87,20 @@ def main():
                 items.append((open(sys.argv[5], 'rb').read(), kpin))
             else:
                 print('Dostep klienta wygasl', do, '- PIN klienta pominiety')
-        if len(sys.argv) == 7:  # dodatkowy kod czasowy: SZTOS_EXTRA_PIN i SZTOS_EXTRA_DO=RRRR-MM-DDTGG:MM
-            xpin, xdo = os.environ.get('SZTOS_EXTRA_PIN', ''), os.environ.get('SZTOS_EXTRA_DO', '')
-            if not re.fullmatch(r'\d{6}', xpin) or xpin in (pin, dpin, kpin):
-                sys.exit('Ustaw SZTOS_EXTRA_PIN na 6 cyfr, inny niz pozostale.')
+        zajete = {pin} | ({dpin} if len(sys.argv) >= 5 else set()) | ({kpin} if len(sys.argv) >= 6 else set())
+        # dodatkowe kody: SZTOS_EXTRA_PIN i SZTOS_EXTRA_DO=RRRR-MM-DDTGG:MM, kolejne pliki: SZTOS_EXTRA2_PIN, SZTOS_EXTRA2_DO itd.
+        for i, plik in enumerate(sys.argv[6:], 1):
+            n = 'SZTOS_EXTRA' + (str(i) if i > 1 else '')
+            xpin, xdo = os.environ.get(n + '_PIN', ''), os.environ.get(n + '_DO', '')
+            if not re.fullmatch(r'\d{6}', xpin) or xpin in zajete:
+                sys.exit('Ustaw %s_PIN na 6 cyfr, inny niz pozostale.' % n)
             if not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d', xdo):
-                sys.exit('Ustaw SZTOS_EXTRA_DO, np. 2026-12-24T03:30.')
+                sys.exit('Ustaw %s_DO, np. 2026-12-24T03:30.' % n)
+            zajete.add(xpin)
             if datetime.now(ZoneInfo('Europe/Warsaw')).strftime('%Y-%m-%dT%H:%M') < xdo:
-                items.append((open(sys.argv[6], 'rb').read(), xpin))
+                items.append((open(plik, 'rb').read(), xpin))
             else:
-                print('Dodatkowy kod wygasl', xdo, '- pominiety')
+                print('Dodatkowy kod', i, 'wygasl', xdo, '- pominiety')
         payload = json.dumps(encrypt(items))
         gate = open(GATE, encoding='utf-8').read()
         open(dst, 'w', encoding='utf-8').write(gate.replace('__PAYLOAD__', payload))
