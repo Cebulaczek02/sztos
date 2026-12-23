@@ -3,6 +3,7 @@
 
   python3 -I tasiemki.py ../index.html           # dopisz wyniki do zapisanych tasiemek
   python3 -I tasiemki.py ../index.html --nowa    # ułóż i zapisz nową tasiemkę (po sb_tasiemki.py), potem dopisz wyniki
+  python3 -I tasiemki.py ../index.html --swieta 2026-12-24   # świąteczny bonus tylko z meczów tego dnia
   python3 -I tasiemki.py ../index.html --z STARY.html 2026-12-21T01:26:17+01:00   # zapisz tasiemkę ze starszej wersji
 
 Zapisane tasiemki nigdy się nie zmieniają; dochodzą tylko wyniki (publiczna oferta Superbetu, bez logowania).
@@ -22,15 +23,15 @@ JSC = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/js
 PL = ZoneInfo('Europe/Warsaw')
 RX = re.compile(r'/\*TAS\*/const TASH=(\[.*?\]),TRES=(\{.*?\});/\*TASEND\*/', re.S)
 DUMP = '''
-;{const A=tasMatches(),Z=typeof tasSet==='function'?tasSet(A):null;print('@@'+JSON.stringify({n:A.length,kursy:TXASOF,t:Object.fromEntries(TAS.map(t=>[t,(Z?Z[t]:tasiemka(A,t)).map(l=>{const x=A[l.i];return [x.sp||'f',x.d,x.time,x.l||'',x.h,x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0]})]))}))}
+;{const A=tasMatches().filter(m=>!globalThis.SZ_DAY||m.d===globalThis.SZ_DAY),Z=typeof tasSet==='function'?tasSet(A):null;print('@@'+JSON.stringify({n:A.length,kursy:TXASOF,t:Object.fromEntries(TAS.map(t=>[t,(Z?Z[t]:tasiemka(A,t)).map(l=>{const x=A[l.i];return [x.sp||'f',x.d,x.time,x.l||'',x.h,x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0]})]))}))}
 '''
 
 
-def snap(html, now):
+def snap(html, now, day=None):
     """Liczy tasiemki kodem samej aplikacji, na podaną chwilę."""
     js = max(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S), key=len)
     k = js.rstrip().rfind('}')
-    js = open(os.path.join(HERE, 'tasiemki.js'), encoding='utf-8').read() + 'globalThis.SZ_NOW=%s;\n' % json.dumps(now.isoformat()) + js[:k] + DUMP + js[k:]
+    js = open(os.path.join(HERE, 'tasiemki.js'), encoding='utf-8').read() + 'globalThis.SZ_NOW=%s;\n' % json.dumps(now.isoformat()) + 'globalThis.SZ_DAY=%s;\n' % json.dumps(day) + js[:k] + DUMP + js[k:]
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'a.js'); open(p, 'w', encoding='utf-8').write(js)
         r = subprocess.run([JSC, p], capture_output=True, text=True, timeout=60)
@@ -95,6 +96,13 @@ def main():
     new = None
     if '--nowa' in sys.argv:
         new = snap(s, now)
+    elif '--swieta' in sys.argv:  # świąteczny bonus: tylko mecze z podanego dnia, osobna karta (sw)
+        day = sys.argv[sys.argv.index('--swieta') + 1]
+        new = snap(s, now, day)
+        new['id'] += 'S'
+        new['sw'] = day
+        if any(T.get('sw') == day for T in tash):
+            sys.exit('Świąteczna tasiemka na ten dzień już jest')
     elif '--z' in sys.argv:
         i = sys.argv.index('--z')
         new = snap(open(sys.argv[i + 1], encoding='utf-8').read(), datetime.fromisoformat(sys.argv[i + 2]))
