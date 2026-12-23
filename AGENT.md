@@ -155,3 +155,7 @@ Odśwież je przed wgraniem (dni w czasie polskim, od dziś do jutra):
 ```bash
 python3 sb_tasiemki.py /tmp/app.html 2026-12-21 2026-12-22
 ```
+
+## Pakiety na mecze (1, 3 albo 30 dni)
+Klient kupuje mecze zaczynające się w wybranym czasie, a nie dostęp na godziny: `python3 -I make_client.py app.html klient.html okno:RRRR-MM-DDTGG:MM/DNI`.
+Start: od chwili zakupu albo wybrana data i godzina, najpóźniej 3 dni naprzód. Pliku nie blokuje czas. Kupon dnia jest tylko wtedy, gdy pierwszy mecz dnia zaczyna się w pakiecie.
