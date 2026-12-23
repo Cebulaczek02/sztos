@@ -80,6 +80,10 @@ def main():
     s = replace_const(s, 'SB', '{}')
     s = re.sub(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: "/*TX*/const TXASOF='',TX=[];/*TXEND*/", s, flags=re.S)
     s = re.sub(r'/\*TAS\*/.*?/\*TASEND\*/', lambda m: '/*TAS*/const TASH=[],TRES={};/*TASEND*/', s, flags=re.S)
+    s = re.sub(r'/\*BET\*/.*?/\*BETEND\*/', lambda m: '/*BET*/const BETS=[];/*BETEND*/', s, flags=re.S)
+    s, na = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)  # balans tylko na pelny kod
+    if na != 3 or 'balbtn"' in s:
+        sys.exit('Balans nie zostal wyciety z wersji podgladu')
     s = s.replace('</head>', DEMO_CSS + '</head>', 1)
     s = s.replace('<script>', DEMO_JS + '<script>', 1)
     open(dst, 'w', encoding='utf-8').write(s)

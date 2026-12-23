@@ -5,6 +5,8 @@ Uzycie (PIN-y podawane w zmiennych srodowiskowych, nigdy w plikach repozytorium)
   SZTOS_PIN=...... python3 build.py encrypt app.html index.html
   SZTOS_PIN=...... SZTOS_DEMO_PIN=...... python3 build.py encrypt app.html index.html demo.html
     (drugi PIN otwiera wersje podgladu z make_demo.py)
+  ... SZTOS_KLIENT_PIN=...... SZTOS_KLIENT_DO=RRRR-MM-DD python3 build.py encrypt app.html index.html demo.html klient.html
+    (trzeci PIN: wersja dla klienta z make_client.py; po dniu SZTOS_KLIENT_DO nie trafia juz do pliku)
   SZTOS_PIN=...... python3 build.py decrypt index.html app.html
 
 Plik app.html to odszyfrowana aplikacja. NIE wolno go commitowac: repozytorium jest publiczne.
@@ -12,6 +14,8 @@ Szyfr: PBKDF2-SHA256 (600 000 iteracji) -> klucz; strumien HMAC-SHA256 w trybie 
 uwierzytelnienie HMAC-SHA256 (Encrypt-then-MAC); tresc kompresowana zlib przed szyfrowaniem.
 """
 import base64, hashlib, hmac, json, os, re, sys, zlib
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 ITER = 600000
 GATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'gate.html')
@@ -60,7 +64,7 @@ def decrypt(p, pin):
 
 
 def main():
-    if len(sys.argv) not in (4, 5) or sys.argv[1] not in ('encrypt', 'decrypt'):
+    if len(sys.argv) not in (4, 5, 6) or sys.argv[1] not in ('encrypt', 'decrypt'):
         sys.exit(__doc__)
     pin = os.environ.get('SZTOS_PIN', '')
     if not re.fullmatch(r'\d{6}', pin):
@@ -68,11 +72,21 @@ def main():
     src, dst = sys.argv[2], sys.argv[3]
     if sys.argv[1] == 'encrypt':
         items = [(open(src, 'rb').read(), pin)]
-        if len(sys.argv) == 5:
+        if len(sys.argv) >= 5:
             dpin = os.environ.get('SZTOS_DEMO_PIN', '')
             if not re.fullmatch(r'\d{6}', dpin) or dpin == pin:
                 sys.exit('Ustaw SZTOS_DEMO_PIN na 6 cyfr, inny niz SZTOS_PIN.')
             items.append((open(sys.argv[4], 'rb').read(), dpin))
+        if len(sys.argv) == 6:
+            kpin, do = os.environ.get('SZTOS_KLIENT_PIN', ''), os.environ.get('SZTOS_KLIENT_DO', '')
+            if not re.fullmatch(r'\d{6}', kpin) or kpin in (pin, dpin):
+                sys.exit('Ustaw SZTOS_KLIENT_PIN na 6 cyfr, inny niz pozostale.')
+            if not re.fullmatch(r'\d{4}-\d\d-\d\d', do):
+                sys.exit('Ustaw SZTOS_KLIENT_DO, np. 2026-12-27.')
+            if datetime.now(ZoneInfo('Europe/Warsaw')).strftime('%Y-%m-%d') <= do:
+                items.append((open(sys.argv[5], 'rb').read(), kpin))
+            else:
+                print('Dostep klienta wygasl', do, '- PIN klienta pominiety')
         payload = json.dumps(encrypt(items))
         gate = open(GATE, encoding='utf-8').read()
         open(dst, 'w', encoding='utf-8').write(gate.replace('__PAYLOAD__', payload))

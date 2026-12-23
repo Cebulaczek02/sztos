@@ -2,4 +2,5 @@ app.html
 *.log
 .DS_Store
 demo.html
+klient.html
 app_test.html

@@ -27,18 +27,23 @@ DUMP = '''
 '''
 
 
-def snap(html, now, day=None):
-    """Liczy tasiemki kodem samej aplikacji, na podaną chwilę."""
+def run_js(html, now, dump, day=None):
+    """Uruchamia kod aplikacji na podaną chwilę i zwraca JSON wypisany przez dump jako '@@...'."""
     js = max(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S), key=len)
     k = js.rstrip().rfind('}')
-    js = open(os.path.join(HERE, 'tasiemki.js'), encoding='utf-8').read() + 'globalThis.SZ_NOW=%s;\n' % json.dumps(now.isoformat()) + 'globalThis.SZ_DAY=%s;\n' % json.dumps(day) + js[:k] + DUMP + js[k:]
+    js = open(os.path.join(HERE, 'tasiemki.js'), encoding='utf-8').read() + 'globalThis.SZ_NOW=%s;\n' % json.dumps(now.isoformat()) + 'globalThis.SZ_DAY=%s;\n' % json.dumps(day) + js[:k] + dump + js[k:]
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, 'a.js'); open(p, 'w', encoding='utf-8').write(js)
         r = subprocess.run([JSC, p], capture_output=True, text=True, timeout=60)
     m = re.search(r'^@@(.*)$', r.stdout, re.M)
     if not m:
-        sys.exit('Nie udało się ułożyć tasiemki: ' + (r.stdout + r.stderr)[-600:])
-    o = json.loads(m.group(1))
+        sys.exit('Błąd kodu aplikacji: ' + (r.stdout + r.stderr)[-600:])
+    return json.loads(m.group(1))
+
+
+def snap(html, now, day=None):
+    """Liczy tasiemki kodem samej aplikacji, na podaną chwilę."""
+    o = run_js(html, now, DUMP, day)
     return {'id': now.strftime('%Y-%m-%dT%H:%M'), 'kiedy': now.strftime('%d.%m, %H:%M'), 'kursy': o['kursy'], 'n': o['n'], 't': o['t']}
 
 
@@ -111,7 +116,8 @@ def main():
         tash.sort(key=lambda T: T['id'], reverse=True)
     before = len(tres)
     fin = set(re.findall(r'"(\d{4}-\d\d-\d\d\|[^"]+\|[^"]+)":\{s:', s))  # wyniki z ESPN (wyniki.py)
-    miss = results(tash, tres, fin, now)
+    bets = json.loads((re.search(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND\*/', s, re.S) or [0, '[]'])[1])  # postawione kupony (saldo.py)
+    miss = results(tash + [{'t': {'x': b['L']}} for b in bets], tres, fin, now)
     j = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
     s = s[:m.start()] + '/*TAS*/const TASH=%s,TRES=%s;/*TASEND*/' % (j(tash), j(tres)) + s[m.end():]
     open(path, 'w', encoding='utf-8').write(s)

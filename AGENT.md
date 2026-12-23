@@ -55,11 +55,24 @@ Kupon trafiony = wszystkie nogi weszły. Dodaj do `SK[kurs]`: +1 do rozliczonych
 Każdy kurs liczy się razem dla wszystkich meczów. Kurs 2 i 5 występują w kuponie dnia i meczu: liczą się wspólnie.
 **Zanim zaczniesz mecz, zapisz w wiadomości commita nogi wszystkich kuponów** (żeby po meczu było co rozliczać).
 
+## Hasła
+
+Trzy kody: administracyjny (wszystko, z balansem), klienta (wszystkie analizy, bez balansu, ważny do podanego dnia) i podglądowy.
+`python3 -I make_client.py app.html klient.html RRRR-MM-DD`, potem `build.py encrypt app.html index.html demo.html klient.html`
+ze zmiennymi `SZTOS_KLIENT_PIN` i `SZTOS_KLIENT_DO`. Kodów nigdy nie zapisuj w repozytorium.
+
 ## Tasiemki
 
 Po każdym odświeżeniu kursów (`sb_tasiemki.py`) uruchom `python3 -I tasiemki.py app.html --nowa` (macOS, używa jsc).
 Zapisuje nową tasiemkę w bloku `/*TAS*/` i dopisuje wyniki do poprzednich. Najpierw uruchom `wyniki.py`.
 Bez `--nowa` tylko dopisuje wyniki. Zapisanych tasiemek nie zmieniaj ani nie usuwaj.
+
+## Wirtualny balans (tylko pełny kod)
+
+Kolejność przy aktualizacji: `wyniki.py` → `sb_tasiemki.py` → `tasiemki.py --nowa` → (nowe analizy) → `python3 -I saldo.py app.html`.
+`saldo.py` „stawia” wirtualnie kupony dnia (kurs 2: 100 zł, 5: 30 zł, 10: 15 zł; piłka i koszykówka) i tasiemki (po 3 zł),
+tylko jeśli żaden mecz z kuponu się nie zaczął. Postawionych kuponów w `/*BET*/` nigdy nie zmieniaj. Kupon dnia jest od tej chwili zamrożony,
+więc uruchamiaj skrypt dopiero, gdy analizy na dany dzień są kompletne. `make_demo.py` wycina balans z wersji podglądu.
 
 ## Zasady merytoryczne (bezwzględne)
 
