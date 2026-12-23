@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0b0d13">
 <title>Sztos</title>
+<script>try{if(location.hash!=='#kod'&&!localStorage.sztosKod&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('oferta.html')}catch(e){}</script>
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Sztos">
@@ -46,6 +47,7 @@ input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
   <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="pad"></div>
   <div class="msg" id="msg" role="status"></div>
+  <a href="oferta.html" style="display:inline-block;padding:10px;color:#c4b5fd;font-size:14px">Nie masz kodu? Zobacz pakiety</a>
 </form>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
@@ -77,6 +79,7 @@ async function go(){
     const z=new Uint8Array(ct.length);
     blocks.forEach((bl,i)=>{const k=new Uint8Array(bl),o=i*32;for(let j=0;j<32&&o+j<ct.length;j++)z[o+j]=ct[o+j]^k[j]});
     const html=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+    try{localStorage.sztosKod='1'}catch(e){}
     document.open();document.write(html);document.close();
   }catch(e){
     busy=false;f.classList.remove('busy');f.classList.add('err');msg.textContent=e==='pin'?'Zły PIN, spróbuj jeszcze raz':'Nie udało się otworzyć. Odśwież stronę.';v='';setTimeout(show,350);

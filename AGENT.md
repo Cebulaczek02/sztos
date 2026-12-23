@@ -159,3 +159,7 @@ python3 sb_tasiemki.py /tmp/app.html 2026-12-21 2026-12-22
 ## Pakiety na mecze (1, 3 albo 30 dni)
 Klient kupuje mecze zaczynające się w wybranym czasie, a nie dostęp na godziny: `python3 -I make_client.py app.html klient.html okno:RRRR-MM-DDTGG:MM/DNI`. Z dopiskiem `/zamazane` pozostałe dni są widoczne jako terminarz, a kupony i analizy są zamazane (pod spodem wypełniacz, nie prawdziwe typy). Kolejne kody pakietów: `SZTOS_EXTRA2_PIN`/`SZTOS_EXTRA2_DO`, `SZTOS_EXTRA3_…` i następne pliki w `build.py encrypt`.
 Start: od chwili zakupu albo wybrana data i godzina, najpóźniej 3 dni naprzód. Pliku nie blokuje czas. Kupon dnia jest tylko wtedy, gdy pierwszy mecz dnia zaczyna się w pakiecie.
+
+## Strona z ofertą i płatność
+`python3 -I oferta.py ../index.html` tworzy `oferta.html`, `regulamin.html` i `prywatnosc.html`; uruchamiaj przy każdej aktualizacji. Kto nie wpisał jeszcze kodu, trafia z adresu głównego na ofertę; „Mam kod” prowadzi do `./#kod`.
+Dane sprzedawcy i trzy linki Tpay są w `oferta.json` (plik publiczny, bez haseł i kluczy API). Płatność włącza `"wlaczone": true`, dopiero po zgodzie Tpay na typy sportowe, sprawdzeniu regulaminu i na wyraźne polecenie użytkownika.

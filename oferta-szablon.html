@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0d13">
+<title>Sztos – analizy i typy: piłka nożna i NBA</title>
+<meta name="description" content="Dostęp do analiz meczów, kuponów dnia i typów na piłkę nożną i NBA. Pakiety na 1, 3 lub 30 dni. Tylko 18+.">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--card:#141824;--ink:#f3f5fa;--mute:#a0a8ba;--line:rgba(255,255,255,.12);--vi:#8b5cf6}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:400 17px/1.5 Outfit,system-ui,sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(560px 420px at 80% -40px,rgba(139,92,246,.3),transparent 70%),radial-gradient(460px 380px at 5% 45%,rgba(56,189,248,.1),transparent 70%),#0b0d13}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+main{width:min(480px,100% - 32px);margin:32px auto 48px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.mam{border:1px solid var(--vi);background:rgba(124,58,237,.18);border-radius:99px;padding:10px 18px;min-height:44px;font-weight:600;text-decoration:none;color:var(--ink);font-size:16px}
+.txt{margin-top:28px}.txt h2{font-size:21px;margin-bottom:10px;letter-spacing:-.015em}.txt ul,.txt ol{padding-left:22px;display:grid;gap:8px;color:#d3d8e4}.txt b{color:var(--ink);font-weight:600}
+.zam{white-space:pre-wrap;background:#0e111a;border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-size:15px;margin:14px 0;overflow-wrap:anywhere}
+.btn2{background:none;border:1px solid var(--vi);margin-top:10px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:700;font-style:italic;font-size:26px;letter-spacing:-.03em}.logo img{width:42px;height:42px;border-radius:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px 24px;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.025em}.sub{color:var(--mute);margin:8px 0 22px}
+fieldset{border:0;padding:0;display:grid;gap:10px}legend,.lab{font-weight:600;margin-bottom:10px;display:block;padding:0}
+.pk{display:grid;grid-template-columns:22px 1fr auto;gap:13px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s}.pk:hover{border-color:rgba(255,255,255,.3)}.pk:has(:checked){border-color:var(--vi);background:rgba(124,58,237,.2)}
+.pk b{display:block;font-size:18px;font-weight:600}.pk small{color:var(--mute);font-size:15px}.pk strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+input[type=radio],input[type=checkbox]{width:21px;height:21px;accent-color:var(--vi);margin:0}
+.lab{margin-top:24px}input[type=email]{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:#0e111a;padding:0 16px;font-size:17px}input::placeholder{color:#7d869a}
+:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.hint{font-size:15px;color:var(--mute);margin-top:7px}.err{color:#fca5a5;font-size:15px;margin-top:7px}
+.ck{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:13px 0;font-size:16px;line-height:1.42;cursor:pointer}.cks{margin-top:14px;border-top:1px solid var(--line)}.ck+.ck{border-top:1px solid var(--line)}.ck a{color:#c4b5fd}
+.warn{background:#33240c;color:#fde68a;border-radius:14px;padding:12px 15px;margin:8px 0 16px;font-size:16px}
+.btn{width:100%;min-height:56px;border:0;border-radius:16px;background:#7c3aed;color:#fff;font-weight:600;font-size:18px;transition:background .2s;display:flex;align-items:center;justify-content:center;text-decoration:none}.btn:hover{background:#6d28d9}.btn[disabled]{background:#252a39;color:var(--mute);cursor:not-allowed}
+.foot{color:var(--mute);font-size:15px;margin-top:20px;text-align:center}.foot p+p{margin-top:8px}.foot b{color:var(--ink)}.foot a{color:#c4b5fd}
+.code{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:20px 0}.code i{font-style:normal;text-align:center;border:1px solid var(--vi);background:rgba(124,58,237,.18);border-radius:12px;padding:12px 0;font-size:24px;font-weight:600}
+dl{margin:0 0 20px}dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}dt{color:var(--mute)}dd{margin:0;font-weight:500;text-align:right;overflow-wrap:anywhere}
+.pk{width:100%;text-align:left;background:none;grid-template-columns:1fr auto 14px}.pk::after{content:"›";color:var(--mute);font-size:24px;line-height:1}
+.pk.o{grid-template-columns:22px 1fr}.pk.o::after{content:none}
+.back{border:0;background:none;color:#c4b5fd;padding:4px 0;margin-bottom:12px;font-size:16px}
+.when{width:100%;height:52px;border-radius:14px;border:1px solid var(--line);background:#0e111a;padding:0 14px;font-size:17px;margin-top:12px}
+.sumw{background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);border-radius:14px;padding:13px 15px;margin:18px 0;font-size:16px}.sumw b{display:block;font-size:17px}.sumw p{margin-top:5px;color:#d3d8e4}
+.sumw.zle{background:#33240c;border-color:#a16207;color:#fde68a}.sumw.zle p{color:#fde68a}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div class="logo"><img src="icon-180.png" alt="">Sztos</div><a class="mam" href="./#kod">Mam kod</a></div>
+<section class="panel" id="k1"><h1>Wybierz pakiet</h1><p class="sub">Analizy meczów, kupony dnia i tasiemki. Piłka nożna i NBA.</p>
+  <div style="display:grid;gap:10px"><span class="lab" style="margin:0">Na ile dni?</span>
+  <button class="pk" data-n="1" data-z="20"><span><b>1 dzień</b><small>Na spróbowanie</small></span><strong>20 zł</strong></button>
+  <button class="pk" data-n="3" data-z="50"><span><b>3 dni</b><small>Ok. 17 zł za dzień</small></span><strong>50 zł</strong></button>
+  <button class="pk" data-n="30" data-z="149"><span><b>30 dni</b><small>Ok. 5 zł za dzień</small></span><strong>149 zł</strong></button></div></section>
+<section class="panel" id="k2" hidden><button class="back" data-to="k1">‹ Zmień pakiet</button><h1>Od kiedy?</h1><p class="sub" id="p2"></p>
+  <fieldset><legend class="lab" style="margin:0 0 10px">Start pakietu</legend>
+  <label class="pk o"><input type="radio" name="st" value="0" checked><span><b>Od chwili zakupu</b><small>Najbliższe mecze</small></span></label>
+  <label class="pk o"><input type="radio" name="st" value="1"><span><b>Od wybranej daty i godziny</b><small>Najpóźniej za 3 dni</small></span></label></fieldset>
+  <div id="wb" hidden><input class="when" type="datetime-local" id="wh" aria-label="Data i godzina startu"></div>
+  <div class="sumw" id="s2" role="status"></div>
+  <button class="btn" id="n2">Dalej</button></section>
+<form class="panel" id="k3" novalidate hidden><button type="button" class="back" data-to="k2">‹ Zmień start</button><h1>Podsumowanie</h1>
+  <dl style="margin-top:14px"><div><dt>Pakiet</dt><dd class="v1"></dd></div><div><dt>Mecze od</dt><dd class="v2"></dd></div><div><dt>Mecze do</dt><dd class="v3"></dd></div></dl>
+  <div class="cks"><label class="ck"><input type="checkbox" class="rq"><span>Mam ukończone 18 lat i akceptuję <a href="regulamin.html" target="_blank">regulamin</a> oraz <a href="prywatnosc.html" target="_blank">politykę prywatności</a>.</span></label>
+  <label class="ck"><input type="checkbox" class="rq"><span>Chcę dostać kod przed upływem 14 dni i wiem, że po jego otrzymaniu tracę prawo do odstąpienia od umowy.</span></label></div>
+  <p class="err" id="ce" role="alert" hidden>Zaznacz obie zgody, żeby przejść dalej.</p>
+  <p class="warn">To analizy, a nie gwarancja wygranej. Możesz stracić postawione pieniądze.</p>
+  <button class="btn" id="pay"></button><p class="hint" id="wk" hidden>Sprzedaż jeszcze nie ruszyła. Na razie nic nie zapłacisz.</p></form>
+<section class="panel" id="k4" hidden><button type="button" class="back" data-to="k3">‹ Wróć</button><h1>Wyślij i zapłać</h1>
+  <p class="sub" style="margin-bottom:0">1. Wyślij nam to zamówienie e-mailem. Na ten sam adres odeślemy kod.</p><pre class="zam" id="zt"></pre>
+  <a class="btn" id="ml">Wyślij zamówienie</a>
+  <p class="sub" style="margin:22px 0 0">2. Zapłać w Tpay. Podaj ten sam e-mail, z którego wysyłasz zamówienie.</p>
+  <a class="btn btn2" id="tp" target="_blank" rel="noopener"></a>
+  <p class="hint">Kod wysyłamy ręcznie, gdy zobaczymy wpłatę, najpóźniej w 24 godziny. Jeśli przyjdzie po wybranym starcie, pakiet zacznie się w chwili wysłania kodu.</p></section>
+<section class="txt"><h2>Co dostajesz</h2><ul><li><b>Analizy meczów:</b> forma, kontuzje, kontekst i szanse.</li><li><b>Kupony dnia:</b> z kursem około 2, 5 i 10, gdy dane na to pozwalają.</li><li><b>Tasiemki:</b> długie kupony dla zabawy.</li></ul></section>
+<section class="txt"><h2>Jak to działa</h2><ol><li>Wybierasz liczbę dni i start.</li><li>Płacisz raz. Nic się samo nie odnawia.</li><li>Dostajesz e-mailem 6-cyfrowy kod i wpisujesz go po kliknięciu „Mam kod”.</li></ol></section>
+<section class="txt"><h2>Zanim kupisz</h2><ul><li>Typy to szacunki, a nie gwarancja wygranej.</li><li>Nie przyjmujemy zakładów ani pieniędzy na grę.</li><li>Nie każdy mecz ma analizę. Pojawiają się zwykle 1–2 dni przed meczem.</li></ul></section>
+<div class="foot"><p><b>18+</b> Hazard może uzależniać. Telefon zaufania: <span style="white-space:nowrap">801 889 880</span>, codziennie 17:00–22:00.</p><p><a href="regulamin.html">Regulamin</a> · <a href="prywatnosc.html">Polityka prywatności</a></p><p>@KONTAKT@</p></div>
+</main>
+<script>
+const O=@OFERTA@,D=@DANE@,$=i=>document.getElementById(i),DZ=864e5,Q=s=>[...document.querySelectorAll(s)];
+let N=1,Z=20,W=[0,0];
+const show=v=>{['k1','k2','k3','k4'].forEach(i=>$(i).hidden=i!==v);scrollTo(0,0)};
+const cz=t=>new Date(t).toLocaleString('pl-PL',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}),loc=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
+const PK=()=>N===1?'1 dzień':N+' dni',ile=(n,a,b,c)=>n+' '+(n===1?a:n%10>1&&n%10<5&&(n%100<12||n%100>14)?b:c);
+// Ta sama zasada co w aplikacji: mecze zaczynające się w oknie, a gdy pierwszy mecz dnia jest w oknie, cały ten dzień
+function licz(){const g={},inn=t=>t>=W[0]&&t<W[1];for(const [s,d,k] of D.m)g[s+d]=Math.min(g[s+d]??1/0,k);
+  const A=D.m.filter(([s,d,k])=>inn(k)||inn(g[s+d])),dni=new Set(A.map(x=>x[1]));
+  return {A,k:Object.entries(D.k).filter(([k])=>inn(g[k])).reduce((a,x)=>a+x[1],0),z:D.m.filter(x=>dni.has(x[1])&&!A.includes(x)&&x[2]<W[0]).length,max:Math.max(...D.m.map(x=>x[2]))}}
+function start(){const wyb=document.querySelector('[name=st]:checked').value==='1',now=Date.now();$('wb').hidden=!wyb;let t=now,zle='';
+  if(wyb){t=+new Date($('wh').value);if(!t)zle='Wybierz datę i godzinę.';else if(t<now-6e4)zle='Ta godzina już minęła. Wybierz późniejszą.';else if(t>now+3*DZ+6e4)zle='Start może być najpóźniej za 3 dni, czyli '+cz(now+3*DZ)+'.'}
+  const s=$('s2');s.classList.toggle('zle',!!zle);$('n2').disabled=!!zle;if(zle){s.textContent=zle;return}
+  W=[t,t+N*DZ];const L=licz(),f=L.A.filter(x=>x[0]==='f').length,b=L.A.length-f;
+  s.innerHTML='<b>'+cz(W[0])+' – '+cz(W[1])+'</b>'+(L.A.length?'<p>'+ile(L.A.length,'mecz','mecze','meczów')+': piłka '+f+', NBA '+b+'.</p>':'')
+   +(L.k?'<p>Gotowe kupony dnia: '+L.k+'. Kolejne dochodzą 1–2 dni przed meczami.</p>':L.A.length?'<p>Kupony dnia dla tych meczów jeszcze nie są gotowe. Pojawią się 1–2 dni przed nimi.</p>':'')
+   +(L.z?'<p>'+'Przed startem pakietu: '+ile(L.z,'mecz','mecze','meczów')+' z tych dni. Nie będzie ich na Twoich kuponach.</p>':'')
+   +(W[1]>L.max+DZ?'<p>Terminarz mamy na razie do '+new Date(L.max).toLocaleDateString('pl-PL',{day:'numeric',month:'numeric'})+'. Kolejne mecze dojdą później.</p>':'');
+  if(!L.A.length){s.classList.add('zle');$('n2').disabled=true;s.innerHTML+='<p>W tym czasie nie ma żadnych meczów. Wybierz inny start.</p>'}}
+Q('.pk[data-n]').forEach(b=>b.onclick=()=>{N=+b.dataset.n;Z=+b.dataset.z;$('p2').textContent=PK()+' za '+Z+' zł. Dostajesz mecze, które zaczynają się w tym czasie.';const n=Date.now();$('wh').min=loc(n);$('wh').max=loc(n+3*DZ);if(!$('wh').value)$('wh').value=loc(Math.ceil((n+36e5)/36e5)*36e5);start();show('k2')});
+Q('[name=st]').forEach(r=>r.onchange=start);$('wh').oninput=start;
+Q('.back').forEach(b=>b.onclick=()=>show(b.dataset.to));
+const wyp=()=>{Q('.v1').forEach(e=>e.textContent=PK()+', '+Z+' zł');Q('.v2').forEach(e=>e.textContent=cz(W[0]));Q('.v3').forEach(e=>e.textContent=cz(W[1]))};
+$('n2').onclick=()=>{start();if($('n2').disabled)return;wyp();$('pay').textContent=O?'Zamawiam z obowiązkiem zapłaty '+Z+' zł':'Sprzedaż wkrótce';$('pay').disabled=!O;$('wk').hidden=!!O;show('k3')};
+const zg=()=>Q('.rq').every(c=>c.checked);
+Q('.rq').forEach(c=>c.onchange=()=>{if(zg())$('ce').hidden=true});
+// Strona niczego nie zapisuje ani nie wysyła: zamówienie idzie z poczty klienta, płatność odbywa się u operatora
+$('k3').onsubmit=e=>{e.preventDefault();if(!O)return;$('ce').hidden=zg();if(!zg()){document.querySelector('.rq:not(:checked)').focus();return}
+  const od=document.querySelector('[name=st]:checked').value==='0';if(od){start();wyp()}
+  const nr='SZ-'+[...crypto.getRandomValues(new Uint8Array(6))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join(''),
+   t='Zamówienie '+nr+'\nPakiet: '+PK()+', '+Z+' zł\nMecze od: '+cz(W[0])+(od?' (od chwili zakupu)':'')+'\nMecze do: '+cz(W[1])+'\n\nMam ukończone 18 lat. Akceptuję regulamin i politykę prywatności.\nChcę dostać kod przed upływem 14 dni i wiem, że po jego otrzymaniu tracę prawo do odstąpienia od umowy.';
+  $('zt').textContent=t;$('ml').href='mailto:'+O.mail+'?subject='+encodeURIComponent('Zamówienie '+nr)+'&body='+encodeURIComponent(t.replace(/\n/g,'\r\n'));$('tp').href=O.linki[N];$('tp').textContent='Zapłać '+Z+' zł w Tpay';show('k4')};
+</script>
+</body>
+</html>
