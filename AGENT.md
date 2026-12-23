@@ -74,6 +74,15 @@ Kolejność przy aktualizacji: `wyniki.py` → `sb_tasiemki.py` → `tasiemki.py
 tylko jeśli żaden mecz z kuponu się nie zaczął. Postawionych kuponów w `/*BET*/` nigdy nie zmieniaj. Kupon dnia jest od tej chwili zamrożony,
 więc uruchamiaj skrypt dopiero, gdy analizy na dany dzień są kompletne. `make_demo.py` wycina balans z wersji podglądu.
 
+## Automat (3 razy dziennie na komputerze właściciela)
+
+Ma pierwszeństwo przed starszym opisem „Praca z plikiem” i „Tryby zadań”. Jawna aplikacja to `../index.html` (bez odszyfrowywania), publikuje tylko `../publikuj.py`, kody są w `../kody.json` (nie wypisuj ich i nie kopiuj).
+1. `python3 -I ../publikuj.py start`. Gdy zajęte: zakończ.
+2. `python3 -I wyniki.py ../index.html`, `python3 -I sb_tasiemki.py ../index.html <dziś> <jutro>`.
+3. Analizy i kontuzje według zasad niżej. Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
+4. `python3 -I tasiemki.py ../index.html --nowa` (tylko aktualizacja główna; przed meczami bez `--nowa`), potem `python3 -I saldo.py ../index.html`. Kupony rozlicza się wyłącznie po zakończeniu wszystkich ich meczów.
+5. `ASOF` = teraz. `python3 -I ../publikuj.py wyslij "Aktualizacja: ..."`. Przy błędzie, którego nie umiesz naprawić: `przywroc`.
+
 ## Zasady merytoryczne (bezwzględne)
 
 - Tylko prawdziwe dane z wyszukiwania w sieci, z co najmniej dwóch źródeł gdzie się da. Żadnych zmyśleń.
