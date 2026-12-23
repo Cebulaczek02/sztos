@@ -44,8 +44,14 @@ def build(ev, cat, tour):
     g = lambda n: [o for o in od if o['marketName'] == n]
     mk = []
 
+    nba = ev['sportId'] == 4 and tour.endswith('NBA')
+
     def add(f, arr):
-        o = sorted([x for x in arr if x[1] >= 1.04 and .5 <= x[2] <= .985], key=lambda x: -x[2])[:5]
+        if nba:  # NBA: szerszy wybór, bo z tych kursów układamy też kupon dnia
+            o = sorted([x for x in arr if x[1] >= 1.04 and .25 <= x[2] <= .9], key=lambda x: -x[2])
+            o = [o[i] for i in sorted({round(i * (len(o) - 1) / 17) for i in range(18)})] if len(o) > 18 else o
+        else:
+            o = sorted([x for x in arr if x[1] >= 1.04 and .5 <= x[2] <= .985], key=lambda x: -x[2])[:5]
         if o:
             mk.append([f, [[x[0], x[1], round(x[2], 3)] for x in o]])
 

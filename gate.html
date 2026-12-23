@@ -47,7 +47,9 @@ input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 (()=>{
-const P=JSON.parse(document.getElementById('payload').textContent);
+let P=JSON.parse(document.getElementById('payload').textContent);
+// Telefon potrafi trzymać starą stronę w pamięci: od razu dociągamy najnowszą wersję z serwera (bez sieci zostaje ta z pamięci)
+const fresh=fetch(location.pathname+'?f='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(h=>{const e=h&&new DOMParser().parseFromString(h,'text/html').getElementById('payload'),n=e&&JSON.parse(e.textContent);if(n&&n.v===P.v&&n.x)P=n}).catch(()=>{});
 const f=document.getElementById('f'),inp=document.getElementById('pin'),msg=document.getElementById('msg'),dots=[...document.querySelectorAll('.dots i')],pad=document.querySelector('.pad');
 let v='',busy=false;
 ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=k;if(!k){b.style.visibility='hidden'}if(k==='⌫'){b.className='x';b.setAttribute('aria-label','Usuń')}b.onclick=()=>key(k);pad.appendChild(b)});
@@ -58,6 +60,7 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function go(){
   busy=true;f.classList.add('busy');msg.textContent='Otwieram…';
   try{
+    await Promise.race([fresh,new Promise(r=>setTimeout(r,8000))]);
     const enc=new TextEncoder(),salt=b64(P.s);
     const base=await crypto.subtle.importKey('raw',enc.encode(v),'PBKDF2',false,['deriveBits']);
     const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:P.it},base,512));
