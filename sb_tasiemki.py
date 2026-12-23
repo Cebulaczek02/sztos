@@ -131,8 +131,11 @@ def main():
             out.append(r)
     out.sort(key=lambda r: (r[1], r[2]))
     now = pl_time(datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
-    js = '/*TX*/const TXASOF=%s,TX=%s;/*TXEND*/' % (json.dumps(now.strftime('%d.%m, %H:%M')), json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     s = open(app, encoding='utf-8').read()
+    # kursy na dni po d1 zostaja z poprzedniego odswiezenia
+    m = re.search(r'/\*TX\*/const TXASOF=.*?,TX=(\[.*\]);/\*TXEND\*/', s, re.S)
+    out += [r for r in (json.loads(m.group(1)) if m else []) if r[1] > d1]
+    js = '/*TX*/const TXASOF=%s,TX=%s;/*TXEND*/' % (json.dumps(now.strftime('%d.%m, %H:%M')), json.dumps(out, ensure_ascii=False, separators=(',', ':')))
     s, n = re.subn(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: js, s, flags=re.S)
     if n != 1:
         sys.exit('Brak znacznikow /*TX*/ ... /*TXEND*/ w ' + app)
