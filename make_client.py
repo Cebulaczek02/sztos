@@ -50,8 +50,10 @@ def strip_window(s, kw):
             else:  # sam terminarz zapisany skrotem ...[[godzina,...]].map(...): zostaje, a odsiewa go filtr w przegladarce
                 assert 'an:' not in txt and '.map(' in txt, txt[:80]
                 items.append((None, txt))
-                d = re.search(r"d:'([\d-]+)'", txt)[1]
-                for t in re.findall(r"\['(\d\d:\d\d)'", txt):
+                d0 = re.search(r"d:'([\d-]+)'", txt)  # jeden dzien dla calej listy albo data przy kazdym meczu
+                pary = [(d0[1], t) for t in re.findall(r"\['(\d\d:\d\d)'", txt)] if d0 else re.findall(r"\['([\d-]{10})','(\d\d:\d\d)'", txt)
+                assert pary, txt[:80]
+                for d, t in pary:
                     first[sp + d] = min(first.get(sp + d, 9e15), kick(d, t))
         segs.append((sp, a, b, items))
     full = lambda k: inn(first.get(k, 0))

@@ -145,7 +145,7 @@ zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
 
 ## Wnioski z rozliczeń
 
-(na razie brak rozliczonych kuponów)
+- 23.12.2026: wygrana i handicap tej samej drużyny zawierają się w sobie, więc na kuponie dnia koszykówki (od 25.12) może być tylko jedno z nich. Inaczej łączny kurs jest zawyżony.
 
 ## Tasiemki (zakładka Bonus)
 
