@@ -64,7 +64,7 @@ def decrypt(p, pin):
 
 
 def main():
-    if len(sys.argv) not in (4, 5, 6) or sys.argv[1] not in ('encrypt', 'decrypt'):
+    if len(sys.argv) not in (4, 5, 6, 7) or sys.argv[1] not in ('encrypt', 'decrypt'):
         sys.exit(__doc__)
     pin = os.environ.get('SZTOS_PIN', '')
     if not re.fullmatch(r'\d{6}', pin):
@@ -77,7 +77,7 @@ def main():
             if not re.fullmatch(r'\d{6}', dpin) or dpin == pin:
                 sys.exit('Ustaw SZTOS_DEMO_PIN na 6 cyfr, inny niz SZTOS_PIN.')
             items.append((open(sys.argv[4], 'rb').read(), dpin))
-        if len(sys.argv) == 6:
+        if len(sys.argv) >= 6:
             kpin, do = os.environ.get('SZTOS_KLIENT_PIN', ''), os.environ.get('SZTOS_KLIENT_DO', '')
             if not re.fullmatch(r'\d{6}', kpin) or kpin in (pin, dpin):
                 sys.exit('Ustaw SZTOS_KLIENT_PIN na 6 cyfr, inny niz pozostale.')
@@ -87,6 +87,16 @@ def main():
                 items.append((open(sys.argv[5], 'rb').read(), kpin))
             else:
                 print('Dostep klienta wygasl', do, '- PIN klienta pominiety')
+        if len(sys.argv) == 7:  # dodatkowy kod czasowy: SZTOS_EXTRA_PIN i SZTOS_EXTRA_DO=RRRR-MM-DDTGG:MM
+            xpin, xdo = os.environ.get('SZTOS_EXTRA_PIN', ''), os.environ.get('SZTOS_EXTRA_DO', '')
+            if not re.fullmatch(r'\d{6}', xpin) or xpin in (pin, dpin, kpin):
+                sys.exit('Ustaw SZTOS_EXTRA_PIN na 6 cyfr, inny niz pozostale.')
+            if not re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d', xdo):
+                sys.exit('Ustaw SZTOS_EXTRA_DO, np. 2026-12-24T03:30.')
+            if datetime.now(ZoneInfo('Europe/Warsaw')).strftime('%Y-%m-%dT%H:%M') < xdo:
+                items.append((open(sys.argv[6], 'rb').read(), xpin))
+            else:
+                print('Dodatkowy kod wygasl', xdo, '- pominiety')
         payload = json.dumps(encrypt(items))
         gate = open(GATE, encoding='utf-8').read()
         open(dst, 'w', encoding='utf-8').write(gate.replace('__PAYLOAD__', payload))
