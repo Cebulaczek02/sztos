@@ -100,7 +100,9 @@ def run(path):
         for e in ev:
             c = e['competitions'][0]
             tm = {x['homeAway']: x for x in c['competitors']}
-            if tm['home']['team']['displayName'] == h and tm['away']['team']['displayName'] == a:
+            # te same drużyny mogą grać dwa razy w kilka dni: godzina meczu też musi się zgadzać
+            bliski = abs(datetime.fromisoformat(e['date'].replace('Z', '+00:00')) - k) <= timedelta(hours=6)
+            if bliski and tm['home']['team']['displayName'] == h and tm['away']['team']['displayName'] == a:
                 st = c['status']['type']
                 if st['name'] == 'STATUS_FINAL':
                     fin[key] = {'s': [int(tm['home']['score']), int(tm['away']['score'])]}
