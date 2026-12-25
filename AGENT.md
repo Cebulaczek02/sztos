@@ -79,7 +79,7 @@ więc uruchamiaj skrypt dopiero, gdy analizy na dany dzień są kompletne. `make
 Ma pierwszeństwo przed starszym opisem „Praca z plikiem” i „Tryby zadań”. Jawna aplikacja to `../index.html` (bez odszyfrowywania), publikuje tylko `../publikuj.py`, kody są w `../kody.json` (nie wypisuj ich i nie kopiuj).
 1. `python3 -I ../publikuj.py start`. Gdy zajęte: zakończ.
 2. `python3 -I wyniki.py ../index.html`, `python3 -I sb_tasiemki.py ../index.html <dziś> <jutro>`. Kursy na dalsze dni zostają; aktualizacja główna podaje jako drugi dzień dziś + 5.
-3. Analizy i kontuzje według zasad niżej. Sprawdzone publiczne źródła: ESPN API (`scoreboard?dates=RRRRMMDD`, tylko pojedynczy dzień; `summary?event=`), Fantasy Premier League (`fantasy.premierleague.com/api/bootstrap-static/`: xG, kontuzje, zawieszenia), oficjalny raport NBA (`ak-static.cms.nba.com/referee/injury/Injury-Report_RRRR-MM-DD_GG_MMAM.pdf`, godzina nowojorska, co 15 min). Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
+3. Najpierw `python3 -I druzyny.py ../index.html <dziś> <jutro>` (ok. minuty): jak gra każda drużyna, policzone od nowa z wszystkich wyników sezonu. Zasady użycia są w „Jak gra drużyna”. Potem analizy i kontuzje według zasad niżej. Sprawdzone publiczne źródła: ESPN API (`scoreboard?dates=RRRRMMDD`, tylko pojedynczy dzień; `summary?event=`), Fantasy Premier League (`fantasy.premierleague.com/api/bootstrap-static/`: xG, kontuzje, zawieszenia), oficjalny raport NBA (`ak-static.cms.nba.com/referee/injury/Injury-Report_RRRR-MM-DD_GG_MMAM.pdf`, godzina nowojorska, co 15 min). Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
 4. `python3 -I tasiemki.py ../index.html --nowa` (tylko aktualizacja główna; przed meczami bez `--nowa`), potem `python3 -I saldo.py ../index.html`. Kupony rozlicza się wyłącznie po zakończeniu wszystkich ich meczów.
 5. `ASOF` = teraz. `python3 -I ../publikuj.py wyslij "Aktualizacja: ..."`. Przy błędzie, którego nie umiesz naprawić: `przywroc`.
 
@@ -151,6 +151,15 @@ zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
 2. Jeśli tak: znajdź **oficjalne składy** (ogłaszane ok. 60 min przed meczem) i ostatnie wiadomości.
    Zaktualizuj ustawienia `mh/ma`, nieobecnych `inj`, ewentualnie kontekst i analizę, jeśli skład wiele zmienia.
    Zaktualizuj `ASOF`. Zaszyfruj, sprawdź, pushnij.
+
+## Jak gra drużyna (`druzyny.py`)
+
+Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opinii.
+- Skrypt podaje atak, obronę, ostatnie 5 meczów, przewidywany wynik i szanse. Nie zna kontuzji, składów, motywacji ani zmiany trenera: to dodajesz sam ze sprawdzonych źródeł.
+- Szansa w analizie: punkt wyjścia to kursy bez marży, a ocena drużyn i kontuzje ją korygują, zwykle o najwyżej 5 pkt proc. Kursy wiedzą o składach więcej niż same wyniki.
+- Różnica skrypt–kursy ponad 10 pkt proc.: poszukaj powodu (kontuzja, rotacja, rywal z innej półki). Bez powodu trzymaj się kursów i napisz o tej niepewności w analizie. To nie jest okazja do pewnego typu.
+- W `text` napisz, co wynika z gry drużyny, np. „traci o 30% mniej goli niż średnia ligi”.
+- Raz w tygodniu (poniedziałek) uruchom `druzyny.py --test`. Wynik z 26.12.2026: piłka 514 meczów, błąd 0,997 przy 1,064 dla samej średniej ligi; NBA 233 mecze, zwycięzca trafiony w 62%, ale przewidywanie różnicy punktów nie jest lepsze od zwykłych średnich. W NBA ufaj mu więc mniej.
 
 ## Wnioski z rozliczeń
 
