@@ -19,7 +19,8 @@ def espn(date):
 
 LG = {'Premier League': 'eng.1', 'La Liga': 'esp.1', 'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 1': 'fra.1',
       'Liga Mistrzów': 'uefa.champions', 'Liga Europy': 'uefa.europa', 'Superpuchar Włoch': 'ita.super_cup'}
-ALIAS = {'Athletic Bilbao': 'Athletic Club', 'Inter': 'Internazionale'}
+ALIAS = {'Athletic Bilbao': 'Athletic Club', 'Inter': 'Internazionale',
+         'Brighton': 'Brighton & Hove Albion', 'Tottenham': 'Tottenham Hotspur', 'Bournemouth': 'AFC Bournemouth', 'Newcastle': 'Newcastle United'}
 
 
 def G(u):

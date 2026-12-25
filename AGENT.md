@@ -79,7 +79,7 @@ więc uruchamiaj skrypt dopiero, gdy analizy na dany dzień są kompletne. `make
 Ma pierwszeństwo przed starszym opisem „Praca z plikiem” i „Tryby zadań”. Jawna aplikacja to `../index.html` (bez odszyfrowywania), publikuje tylko `../publikuj.py`, kody są w `../kody.json` (nie wypisuj ich i nie kopiuj).
 1. `python3 -I ../publikuj.py start`. Gdy zajęte: zakończ.
 2. `python3 -I wyniki.py ../index.html`, `python3 -I sb_tasiemki.py ../index.html <dziś> <jutro>`. Kursy na dalsze dni zostają; aktualizacja główna podaje jako drugi dzień dziś + 5.
-3. Analizy i kontuzje według zasad niżej. Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
+3. Analizy i kontuzje według zasad niżej. Sprawdzone publiczne źródła: ESPN API (`scoreboard?dates=RRRRMMDD`, tylko pojedynczy dzień; `summary?event=`), Fantasy Premier League (`fantasy.premierleague.com/api/bootstrap-static/`: xG, kontuzje, zawieszenia), oficjalny raport NBA (`ak-static.cms.nba.com/referee/injury/Injury-Report_RRRR-MM-DD_GG_MMAM.pdf`, godzina nowojorska, co 15 min). Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
 4. `python3 -I tasiemki.py ../index.html --nowa` (tylko aktualizacja główna; przed meczami bez `--nowa`), potem `python3 -I saldo.py ../index.html`. Kupony rozlicza się wyłącznie po zakończeniu wszystkich ich meczów.
 5. `ASOF` = teraz. `python3 -I ../publikuj.py wyslij "Aktualizacja: ..."`. Przy błędzie, którego nie umiesz naprawić: `przywroc`.
 
