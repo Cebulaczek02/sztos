@@ -126,7 +126,7 @@ a potem porównujesz z rynkiem i ekspertami. Dla każdego meczu z `an`:
    - z λ rozkład Poissona: 1/X/2, wynik, over/under, BTTS; podobnie oczekiwane rogi, kartki, strzały.
 3. **Porównaj z rynkiem**: jeśli znasz realne kursy (z podaniem źródła), przelicz je na szanse bez marży.
    Duża różnica między Twoim modelem a rynkiem: sprawdź jeszcze raz dane i wyjaśnij w tekście, skąd różnica.
-   Ostateczne ph/pd/pa to Twoja ocena; w `psrc` napisz np. „model Sztos (xG, forma dom/wyjazd), porównany z rynkiem”.
+   Ostateczne ph/pd/pa ustala sekcja „Jak gra drużyna”, która ma pierwszeństwo przed tym punktem.
 4. **Tekst analizy** (`text`) ma tłumaczyć „dlaczego”: 2–4 konkretne argumenty z liczbami, np.
    „Villa traci średnio 1,6 xG na wyjeździe”, oraz główne ryzyko typu. Bez ogólników.
 5. **Wartości w `st`** to Twoje oczekiwane wartości z modelu, nie przepisane z jednej strony.
@@ -155,11 +155,13 @@ zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
 ## Jak gra drużyna (`druzyny.py`)
 
 Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opinii.
-- Skrypt podaje atak, obronę, ostatnie 5 meczów, przewidywany wynik i szanse. Nie zna kontuzji, składów, motywacji ani zmiany trenera: to dodajesz sam ze sprawdzonych źródeł.
-- Szansa w analizie: punkt wyjścia to kursy bez marży, a ocena drużyn i kontuzje ją korygują, zwykle o najwyżej 5 pkt proc. Kursy wiedzą o składach więcej niż same wyniki.
-- Różnica skrypt–kursy ponad 10 pkt proc.: poszukaj powodu (kontuzja, rotacja, rywal z innej półki). Bez powodu trzymaj się kursów i napisz o tej niepewności w analizie. To nie jest okazja do pewnego typu.
-- W `text` napisz, co wynika z gry drużyny, np. „traci o 30% mniej goli niż średnia ligi”.
-- Raz w tygodniu (poniedziałek) uruchom `druzyny.py --test`. Wynik z 26.12.2026: piłka 514 meczów, błąd 0,997 przy 1,064 dla samej średniej ligi; NBA 233 mecze, zwycięzca trafiony w 62%, ale przewidywanie różnicy punktów nie jest lepsze od zwykłych średnich. W NBA ufaj mu więc mniej.
+- **Piłka: szanse `ph/pd/pa`, gole i `st` bierz z raportu bez zmian.** Szanse to średnie kursy wielu bukmacherów bez marży. Na 1505 meczach (sprawdzian z 26.12.2026) były dokładniejsze od każdego modelu, a dokładanie własnego modelu tylko je psuło. Nie uśredniaj ich z „samymi wynikami i xG”. Zmień je tylko wtedy, gdy po pobraniu kursów doszła ważna wiadomość (np. wypadł bramkarz), najwyżej o 3 pkt proc., i napisz dlaczego.
+- Rożne, celne strzały, faule i kartki liczy model Sztos: na 1651 meczach wyraźnie lepszy od średniej ligi. `psrc`: „średnie kursy wielu bukmacherów bez marży (1 / X / 2), statystyki: model Sztos z dwóch sezonów”, źródło `fdco`.
+- Gdy raport pisze „MODEL (brak kursów)”, użyj kursów z Superbetu bez marży, a gdy i ich nie ma, zaznacz w analizie, że szanse są mniej pewne.
+- Różnica między kursami a „samymi wynikami i xG” ponad 10 pkt proc. to temat do tekstu analizy: znajdź powód (kontuzje, rotacja, szczęście w wynikach) i nazwij ryzyko. To nie jest okazja do typu.
+- **NBA:** skrypt podaje ocenę drużyn z całego sezonu, ale nie jest lepsza od zwykłych średnich (zwycięzca trafiony w 62%). Punkt wyjścia to kursy Superbetu bez marży, a kontuzje z oficjalnego raportu korygują je najwyżej o 3 pkt proc.
+- Tekst analizy: 1) kto jest lepszy i w czym, z liczbami (np. „pozwala rywalom na 30% mniej niż średnia ligi”, xG z ostatnich 6 meczów), 2) co zmieniają braki kadrowe, 3) największe ryzyko typu. Tylko fakty ze źródeł. Liczby w tekście muszą zgadzać się z `ph/pd/pa` i `st`.
+- W poniedziałki uruchom `druzyny.py --test`. Jeśli kursy przestaną być lepsze od modelu albo statystyki przestaną bić średnią ligi, zapisz to we „Wnioskach”.
 
 ## Wnioski z rozliczeń
 
