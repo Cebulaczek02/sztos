@@ -92,6 +92,9 @@ def results(tash, tres, fin, now):
 
 def main():
     path = sys.argv[1]
+    # najpierw wnioski z rozliczonych typów (nauka.py), żeby nowe kupony i tasiemki już je uwzględniały
+    r = subprocess.run([sys.executable, '-I', os.path.join(HERE, 'nauka.py'), path], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
     s = open(path, encoding='utf-8').read()
     m = RX.search(s)
     if not m:

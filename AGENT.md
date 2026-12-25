@@ -154,6 +154,14 @@ zgadywanie. Nie podnoś sztucznie szans, żeby typy wyglądały pewniej.
 
 ## Wnioski z rozliczeń
 
+Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `nauka.py`, który porównuje zakładane szanse z wynikami i zapisuje poprawki w bloku `/*NAU*/` (od następnego dnia; bloku nie edytuj ręcznie). Przeczytaj jego raport i:
+- uwzględnij go w nowych analizach (np. gdy gospodarze NBA wypadają gorzej od naszych przewidywań, ostrożniej licz przewagę parkietu);
+- po głównej aktualizacji sprawdź 1–3 typy, które przegrały: czy powodem były dane, których zabrakło (kontuzja, rotacja, zmęczenie), czy zwykły pech. Wniosek dopisz tu z datą tylko wtedy, gdy powtarza się w co najmniej 3 meczach. Jeden przegrany mecz to nie wniosek;
+- nigdy nie podnoś szans dlatego, że coś ostatnio wchodziło, i nie układaj ryzykowniejszych kuponów, żeby odrobić stratę.
+
+- 25.12.2026: „poniżej X pkt” w NBA i europejskiej koszykówce weszło 7 z 12 razy przy zakładanych 69%. Suma punktów myli się średnio o ok. 20 pkt, a model zakładał 17. Oba wnioski uwzględnia już `nauka.py`.
+- 25.12.2026: w 17 meczach NBA gospodarze wypadli średnio o ok. 3 pkt gorzej, niż przewidywaliśmy. To za mało, żeby zmieniać model (jeden mecz przesunął tę liczbę z 5 na 3). Sprawdzaj w raporcie, czy się utrzymuje.
+
 - 23.12.2026: wygrana i handicap tej samej drużyny zawierają się w sobie, więc na kuponie dnia koszykówki (od 25.12) może być tylko jedno z nich. Inaczej łączny kurs jest zawyżony.
 
 ## Tasiemki (zakładka Bonus)

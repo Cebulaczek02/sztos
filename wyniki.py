@@ -14,7 +14,13 @@ PL = ZoneInfo('Europe/Warsaw')
 def espn(date):
     u = f'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={date}'
     r = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})
-    return json.load(urllib.request.urlopen(r, timeout=20))['events']
+    for i in range(3):  # chwilowy brak sieci nie może przerwać rozliczania
+        try:
+            return json.load(urllib.request.urlopen(r, timeout=20))['events']
+        except OSError:
+            if i == 2:
+                raise
+            time.sleep(3)
 
 
 LG = {'Premier League': 'eng.1', 'La Liga': 'esp.1', 'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 1': 'fra.1',
