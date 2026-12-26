@@ -31,6 +31,15 @@ print('@@'+JSON.stringify({out,skip,B:S.B,play:S.play}))}
 
 def main():
     path = sys.argv[1]
+    # karta „Dokładne liczby” dla analiz na najbliższe 2 dni; brak sieci nie może zatrzymać rozliczenia
+    import subprocess
+    from datetime import timedelta
+    d = datetime.now(ZoneInfo('Europe/Warsaw'))
+    try:
+        r = subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'druzyny.py'), path, d.strftime('%Y-%m-%d'), (d + timedelta(days=2)).strftime('%Y-%m-%d'), '--wpisz'], capture_output=True, text=True, timeout=150)
+        print(((r.stdout.strip().splitlines() or [''])[-1] + ' ' + r.stderr[-300:]).strip())
+    except subprocess.TimeoutExpired:
+        print('Dokładne liczby: przekroczony czas, zostają poprzednie')
     s = open(path, encoding='utf-8').read()
     m = RX.search(s)
     bets = json.loads(m.group(1))

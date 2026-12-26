@@ -161,6 +161,8 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 - Różnica między kursami a „samymi wynikami i xG” ponad 10 pkt proc. to temat do tekstu analizy: znajdź powód (kontuzje, rotacja, szczęście w wynikach) i nazwij ryzyko. To nie jest okazja do typu.
 - **NBA:** skrypt podaje ocenę drużyn z całego sezonu, ale nie jest lepsza od zwykłych średnich (zwycięzca trafiony w 62%). Punkt wyjścia to kursy Superbetu bez marży, a kontuzje z oficjalnego raportu korygują je najwyżej o 3 pkt proc.
 - Tekst analizy: 1) kto jest lepszy i w czym, z liczbami (np. „pozwala rywalom na 30% mniej niż średnia ligi”, xG z ostatnich 6 meczów), 2) co zmieniają braki kadrowe, 3) największe ryzyko typu. Tylko fakty ze źródeł. Liczby w tekście muszą zgadzać się z `ph/pd/pa` i `st`.
+- Kartę „Dokładne liczby” (`an.lic`: szanse na wyniki, gole, forma u siebie i na wyjeździe, xG, zakresy, sędzia, odpoczynek) wpisuje sam `saldo.py`. Nie edytuj jej ręcznie. Tekst analizy ma tłumaczyć te liczby, a nie je powtarzać.
+- Pisz precyzyjnie: każde zdanie oceny ma liczbę albo nazwisko, każda kontuzja ma wagę (ile meczów zaczynał, ile goli lub punktów daje). Na ok. godzinę przed meczem zamień przewidywany skład na oficjalny.
 - W poniedziałki uruchom `druzyny.py --test`. Jeśli kursy przestaną być lepsze od modelu albo statystyki przestaną bić średnią ligi, zapisz to we „Wnioskach”.
 
 ## Wnioski z rozliczeń

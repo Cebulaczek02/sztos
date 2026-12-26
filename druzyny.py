@@ -6,7 +6,7 @@
 
 Każda drużyna ma siłę ataku i obrony względem ligi, z poprawką na siłę rywali. Nowsze mecze ważą więcej.
 NBA: do tego własny parkiet i mecz dzień po dniu. Piłka: liczy pilka.py (xG, strzały, rożne, kartki i kursy z dwóch sezonów).
-Skrypt nie zna kontuzji, składów ani motywacji. To punkt wyjścia do analizy, a nie gotowy typ. Niczego nie zapisuje w aplikacji.
+Skrypt nie zna kontuzji, składów ani motywacji. To punkt wyjścia do analizy, a nie gotowy typ. Z dopiskiem --wpisz zapisuje w analizach kartę „Dokładne liczby”.
 """
 import gzip, importlib.util, json, math, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -120,6 +120,45 @@ def forma(G, t, ile=5):
     return ', '.join(('%s %d:%d %s' % (('d' if g[1] == t else 'w',) + ((g[3], g[4]) if g[1] == t else (g[4], g[3])) + (g[2] if g[1] == t else g[1],))) for g in [g for g in G if t in g[1:3]][-ile:])
 
 
+def bilans(G, t, kiedy, gdzie=None, ile=None):
+    """[mecze, wygrane, pkt zdobyte, pkt stracone]"""
+    R = [g for g in G if g[0] < kiedy and t in g[1:3] and (gdzie is None or g[gdzie] == t)][-(ile or 999):]
+    if not R: return None
+    X = [(g[3], g[4]) if g[1] == t else (g[4], g[3]) for g in R]
+    return [len(X), sum(a > b for a, b in X)] + [round(sum(x[i] for x in X) / len(X), 1) for i in (0, 1)]
+
+
+def z_linii(mk, h, a):
+    """Linia i suma punktów z oferty Superbetu: miejsce, w którym szansa wynosi 50%"""
+    num = lambda x: float(x.replace(',', '.')); R, S = [], []
+    for f in mk:
+        for o in f['opts']:
+            m = re.match(r'(.+) wygra różnicą ponad ([\d,]+) pkt$', o['t'])
+            if m: x = num(m[2]); R.append((x, o['p']) if m[1] == h else (-x, 1 - o['p']))
+            m = re.match(r'(.+) przegra najwyżej ([\d,]+) pkt albo wygra$', o['t'])
+            if m: x = num(m[2]) + .5; R.append((-x, o['p']) if m[1] == h else (x, 1 - o['p']))
+            m = re.match(r'(Powyżej|Poniżej) ([\d,]+) pkt w meczu$', o['t'])
+            if m: S.append((num(m[2]), o['p'] if m[1] == 'Powyżej' else 1 - o['p']))
+    def pol(L):  # prosta przez punkty blisko 50% (szansa na „więcej niż x” maleje z x)
+        L = sorted(L, key=lambda z: abs(z[1] - .5))[:6]
+        if len(L) < 3 or abs(L[0][1] - .5) > .12: return None
+        mx, my = (sum(z[i] for z in L) / len(L) for i in (0, 1)); v = sum((z[0] - mx) ** 2 for z in L); b = sum((z[0] - mx) * (z[1] - my) for z in L) / v if v else 0
+        return round(mx + (.5 - my) / b, 1) if b < 0 else None
+    return pol(R), pol(S)
+
+
+def wpisz(sciezka, W):
+    """Wstawia dokładne liczby jako pole lic na początku an (karta „Dokładne liczby” w analizie)"""
+    s = open(sciezka, encoding='utf-8').read(); n = 0
+    for k, v in W.items():
+        d, h, a = k.split('|'); q = lambda x: '[\'"]' + re.escape(x) + '[\'"]'
+        for rx in (r"\{d:'" + d + r"',time:'[\d:]+',(?:(?!\{d:'|an:\{).)*?h:" + q(h) + ',a:' + q(a) + r'(?:(?!\{d:\'|an:\{).)*?an:\{', r"b\('" + d + r"','[\d:]+'," + q(h) + ',' + q(a) + r"(?:(?!\bb\('|an:\{).)*?an:\{"):
+            m = list(re.finditer(rx, s, re.S))
+            if len(m) != 1: continue
+            e = m[0].end(); s = s[:e] + 'lic:' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) + ',' + re.sub(r'^lic:\{.*?\},(?=\s*[a-z]+:)', '', s[e:], count=1, flags=re.S); n += 1; break
+    open(sciezka, 'w', encoding='utf-8').write(s); print('Wpisano dokładne liczby do', n, 'analiz')
+
+
 def main():
     now = datetime.now(PL); u = now - timedelta(days=35)
     if '--test' in sys.argv:
@@ -129,19 +168,25 @@ def main():
         return
     s = open(sys.argv[1], encoding='utf-8').read(); od, do = sys.argv[2], sys.argv[3]
     sp = importlib.util.spec_from_file_location('tas', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasiemki.py')); tas = importlib.util.module_from_spec(sp); sp.loader.exec_module(tas)
-    L = tas.run_js(s, now, ";print('@@'+JSON.stringify([...M,...BK].filter(m=>m.d>='%s'&&m.d<='%s').map(m=>[m.sp||'f',m.d,m.time,m.l,m.h,m.a,m.an?(m.sp==='b'?[m.ph,100-m.ph]:[m.ph,m.pd,m.pa]):null])))" % (od, do))
+    L = tas.run_js(s, now, ";print('@@'+JSON.stringify([...M,...BK].filter(m=>m.d>='%s'&&m.d<='%s').map(m=>[m.sp||'f',m.d,m.time,m.l,m.h,m.a,m.an?(m.sp==='b'?[m.ph,100-m.ph]:[m.ph,m.pd,m.pa]):null,m.sp==='b'&&dayMk0(m)!==m?dayMk0(m).mk:null,kick(m)>NOWT()])))" % (od, do)); W = {}
     print('Ocena drużyn z prawdziwych wyników do', now.strftime('%d.%m, %H:%M'), '(bez kontuzji i składów; wartości ujemne w ataku/obronie = gorzej od średniej)')
     if any(x[0] == 'b' for x in L):
         G = mecze('basketball/nba', miesiace(6, now)); M = ucz_nba(G, now, **NBA); T = list(M['A'])
-        for _, d, t, l, h, a, an in [x for x in L if x[0] == 'b']:
+        for _, d, t, l, h, a, an, mk, _p in [x for x in L if x[0] == 'b']:
             H, Y = nazwa(h, T), nazwa(a, T)
             if not H or not Y: print('  brak danych:', h, '–', a); continue
             k = datetime.strptime(d + t, '%Y-%m-%d%H:%M').replace(tzinfo=PL); bh, ba = wczoraj(G, H, k), wczoraj(G, Y, k); ph, pa, p = licz_nba(M, H, Y, bh, ba)
             print('  %s %s %s – %s: %.0f:%.0f, szansa gosp. %.0f%%%s%s' % (d[5:], t, h, a, ph, pa, p * 100, ' (w aplikacji %d%%)' % an[0] if an else '', ''.join(' [%s gra dzień po dniu]' % n for n, b in ((h, bh), (a, ba)) if b)))
+            if an and _p:
+                ln, su = z_linii(mk, h, a) if mk else (None, None); o = lambda x: next((round((k - g[0]).total_seconds() / 86400) for g in reversed(G) if x in g[1:3]), None)
+                W['|'.join((d, h, a))] = {'l': ln, 'su': su, 'd': [bilans(G, H, k, 1), bilans(G, Y, k, 2)], 'f': [bilans(G, x, k, ile=10) for x in (H, Y)], 'r': [[round(M[q][x], 1) for q in 'AD'] for x in (H, Y)], 'o': [o(H), o(Y)], 'dane': now.strftime('%d.%m')}
+                if ln is not None: print('      linia Superbetu: gospodarze %+.1f, suma %s' % (ln, su))
             for n, z in ((h, H), (a, Y)): print('      %s: atak %+.1f, obrona %+.1f; ostatnie: %s' % (n, M['A'][z], M['D'][z], forma(G, z)))
     F = [x for x in L if x[0] == 'f']
     if F:
-        pilka.raport(F, now)
+        P = {}; pilka.raport([x[:7] for x in F], now, P); W.update({'|'.join((x[1], x[4], x[5])): P['|'.join((x[1], x[4], x[5]))] for x in F if x[6] and x[8] and '|'.join((x[1], x[4], x[5])) in P})
+    if '--wpisz' in sys.argv:
+        wpisz(sys.argv[1], W)
 
 
 if __name__ == '__main__':

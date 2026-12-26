@@ -126,7 +126,43 @@ def forma(G, t, ile=6):
     return ', '.join(out)
 
 
-def raport(L, now):
+def przedzial(m, fi):
+    """Zakres, w którym wartość mieści się w ok. 80% meczów (fi = ile razy większy rozrzut niż w rozkładzie Poissona)"""
+    n = m / (fi - 1) if fi > 1 else 0; c, k, lo = 0., 0, None
+    while True:
+        c += math.exp(math.lgamma(k + n) - math.lgamma(n) - math.lgamma(k + 1) - n * math.log(fi) + k * math.log(1 - 1 / fi)) if n else P(k, m)
+        if lo is None and c >= .1: lo = k
+        if c >= .9: return [lo, k]
+        k += 1
+
+
+def bilans(R, t):
+    """[mecze, punkty na mecz, gole strzelone, stracone, xG, xG rywali] z podanych meczów"""
+    g = [(para(r, 'FTHG', 'FTAG'), para(r, 'HxG', 'AxG'), r['HomeTeam'] == t) for r in R]
+    if not g: return None
+    o = lambda x, d: x if d else x[::-1]; G = [o(a, d) for a, _, d in g]; X = [o(b, d) for _, b, d in g if b]; sr = lambda A, i: round(sum(x[i] for x in A) / len(A), 2)
+    return [len(G), round(sum(3 if a > b else a == b for a, b in G) / len(G), 2), sr(G, 0), sr(G, 1)] + ([sr(X, 0), sr(X, 1)] if X else [None, None])
+
+
+def liczby(g, H, Y, S, st, r, kiedy):
+    """Dokładne liczby do karty w analizie (pole lic w an)"""
+    I = range(10); suma = lambda c: round(100 * sum(S[i][j] for i in I for j in I if c(i, j)))
+    sez = [x for x in g if x['t'] > kiedy - timedelta(days=200) and x['t'] >= datetime(kiedy.year - (kiedy.month < 7), 7, 1)]
+    ma = lambda t: [x for x in sez if t in (x['HomeTeam'], x['AwayTeam'])]
+    o = {'w': [['%d:%d' % (i, j), round(100 * p, 1)] for p, i, j in sorted(((S[i][j], i, j) for i in I for j in I), reverse=True)[:6]],
+         'g': [suma(lambda i, j: i + j > 1), suma(lambda i, j: i + j > 2), suma(lambda i, j: i + j > 3), suma(lambda i, j: i and j), suma(lambda i, j: not j), suma(lambda i, j: not i)],
+         'd': [bilans([x for x in sez if x['HomeTeam'] == H], H), bilans([x for x in sez if x['AwayTeam'] == Y], Y)],
+         'f': [bilans(ma(H)[-6:], H), bilans(ma(Y)[-6:], Y)],
+         'z': [[n, *(przedzial(v, fi) for v in st[n])] for n, fi in (('Rzuty rożne', 1.4), ('Strzały celne', 1.12), ('Kartki', 1.0))],
+         'o': [(kiedy.date() - ma(t)[-1]['t'].date()).days if ma(t) else None for t in (H, Y)], 'dane': max(x['t'] for x in g).strftime('%d.%m')}
+    s = r and r.get('Referee')
+    if s:
+        q = [sum(para(x, 'HY', 'AY')) for x in g if x.get('Referee') == s and para(x, 'HY', 'AY')]; w = [sum(para(x, 'HY', 'AY')) for x in g if para(x, 'HY', 'AY')]
+        if len(q) >= 8: o['s'] = [s, len(q), round(sum(q) / len(q), 1), round(sum(w) / len(w), 1)]
+    return o
+
+
+def raport(L, now, wynik=None):
     """L: [sport, dzień, godzina, liga, gosp., gość, [ph,pd,pa] albo None]"""
     G, N = dane(now); teraz = now.replace(tzinfo=None); Z = {}
     print('Piłka: statystyki do meczów z', max(r['t'] for g in G.values() for r in g).strftime('%d.%m.%Y'), '(football-data.co.uk). Nie zna kontuzji ani składów.')
@@ -145,6 +181,7 @@ def raport(L, now):
         print('  %s %s %s – %s: ph:%.0f,pd:%.0f,pa:%.0f, przewidywany wynik %d:%d%s' % (d[5:], t, h, a, w[0] * 100, w[1] * 100, w[2] * 100, *wyn, ' | w aplikacji %s' % '/'.join(map(str, an)) if an else ''))
         print('      źródło szans: %s; powyżej 2,5 gola %.0f%%; same wyniki i xG dałyby %.0f/%.0f/%.0f%s' % ('średnie kursy %.2f / %.2f / %.2f' % tuple(q[3]) if q else 'MODEL (brak kursów: szanse mniej pewne)', o25 * 100, *[x * 100 for x in x12(macierz(*own))[0]], '; sędzia ' + r['Referee'] if r and r.get('Referee') else ''))
         print('      st:[["Gole", %.2f, %.2f], %s]' % (*lam, ', '.join('["%s", %.1f, %.1f]' % (n, *v) for n, v in st.items())))
+        if wynik is not None: wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d'))
         for n, x in ((h, H), (a, Y)): print('      %s: tworzy x%.2f średniej ligi, pozwala rywalom na x%.2f; rożne x%.2f; ostatnie: %s' % (n, gra[2][x], gra[3][x], Z[k]['Rzuty rożne'][2][x], forma(G[k], x)))
 
 
