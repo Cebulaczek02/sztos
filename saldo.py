@@ -21,7 +21,7 @@ const put=b=>{if(!b.L.length)return;if(b.st>free){skip.push(b.id+' (brak srodkow
 const days={};for(const m of [...M,...BK])if(m.an&&m.mk){const k=(m.sp||'f')+'|'+m.d;(days[k]=days[k]||[]).push(m)}
 const ONLY=__ONLY__;if(!ONLY)for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;
   for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);
-    put({id,typ:'d',sp,d,k,st:S.stake(L),mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0])})}}
+    put({id,typ:'d',sp,d,k,st:S.stake(L,k),mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0])})}}
 const NT=TASH.find(T=>!T.sw);for(const T of ONLY?TASH.filter(T=>T.id===ONLY):[...(NT?[NT]:[]),...TASH.filter(T=>T.sw)])for(const k of TAS){const id='t|'+T.id+'|'+k;if(has.has(id))continue;
   const L=T.t[k];if(!tasL(T)(k).every(l=>kick(l.x)>N)){skip.push(id+' (mecz juz sie zaczal)');continue}
   put({id,typ:'t',z:T.kiedy,...(T.sw?{sw:1}:{}),k,st:S.stake(tasL(T)(k)),mp:0,L})}
