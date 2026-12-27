@@ -6,7 +6,7 @@ Wstawia do app.html (miedzy /*TX*/ a /*TXEND*/) mecze pilki noznej i koszykowki 
 (czas polski), z kursami Superbetu i szansami z kursow po usunieciu marzy bukmachera.
 Pomija ligi polskie, e-sport i wirtualne.
 """
-import json, re, sys, time, urllib.request
+import importlib.util, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
@@ -122,13 +122,20 @@ def main():
     ev = [e for e in lst if e['sportId'] in (4, 5) and 'Polska' not in (C.get(str(e['categoryId']), '') + T.get(str(e['tournamentId']), ''))]
     with ThreadPoolExecutor(16) as ex:
         det = list(ex.map(lambda e: (get('events/%s' % e['eventId']) or {}).get('data', [None])[0], ev))
-    out = []
+    out, pelne, lam = [], [], []
     for e, d in zip(ev, det):
         if not d:
             continue
         r = build(d, C.get(str(e['categoryId']), ''), T.get(str(e['tournamentId']), ''))
+        pelne.append((d, r))
+        k = {n: [[o['name'], o.get('specialBetValue'), o['price']] for o in d['odds'] if o['marketName'] == n and o.get('status') == 'active'] for n in ('1. połowa/mecz', 'Mecz', 'Liczba goli')} if r and r[0] == 'f' else {}
+        if k.get('1. połowa/mecz'):
+            lam.append(r[1:6] + [k])
         if r and d0 <= r[1] <= d1:
             out.append(r)
+    # kursy do zakładki Łamaki (lamaki.py) i prawdziwe linie do kuponów (linie.py)
+    here = os.path.dirname(os.path.abspath(__file__))
+    json.dump(lam, open(os.path.join(here, '..', 'lamaki-kursy.json'), 'w', encoding='utf-8'), ensure_ascii=False)
     out.sort(key=lambda r: (r[1], r[2]))
     now = pl_time(datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S'))
     s = open(app, encoding='utf-8').read()
@@ -139,7 +146,10 @@ def main():
     s, n = re.subn(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: js, s, flags=re.S)
     if n != 1:
         sys.exit('Brak znacznikow /*TX*/ ... /*TXEND*/ w ' + app)
+    sp = importlib.util.spec_from_file_location('linie', os.path.join(here, 'linie.py')); li = importlib.util.module_from_spec(sp); sp.loader.exec_module(li)
+    s, rap = li.wpisz(s, pelne, build, datetime.now(timezone.utc))
     open(app, 'w', encoding='utf-8').write(s)
+    print('\n'.join(rap))
     print('OK: %d meczow (pilka %d, kosz %d), %d KB' % (len(out), sum(r[0] == 'f' for r in out), sum(r[0] == 'b' for r in out), len(js) // 1024))
 
 

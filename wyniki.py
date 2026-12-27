@@ -79,7 +79,7 @@ def matches(s):
     # b('2026-12-21','00:00','Home','Away',...  ; analiza, jeśli w tej samej linii jest {an:
     out = []
     for line in s.splitlines():
-        m = re.match(r"\s*b\('(\d{4}-\d\d-\d\d)','(\d\d:\d\d)','([^']+)','([^']+)'", line)
+        m = re.match(r"\s*b\('(\d{4}-\d\d-\d\d)','(\d\d:\d\d)',['\"]([^'\"]+)['\"],['\"]([^'\"]+)['\"]", line)
         if m:
             out.append((*m.groups(), '{an:' in line))
     return out

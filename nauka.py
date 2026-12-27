@@ -20,7 +20,7 @@ START = '2026-12-27'   # wcześniejsze dni są rozliczone albo postawione
 K, MIN_N, MIN_R = 60, 8, .85   # waga ostrożności (w typach), najmniej typów, największa obniżka
 KN, ST0, SD0 = 30, 17, 12.5    # to samo dla rozrzutu wyników NBA (w meczach)
 DUMP = r'''
-;{const R={},add=(l,x)=>{const k=legHit(l);if(k===true||k===false)R[[x.sp||'f',x.d,x.h,x.a,l.t].join('|')]=[x.sp||'f',nauKat(l.t),l.p/nauR(x.sp,x.d,l.t),k?1:0,x.d+x.h]};
+;{const R={},add=(l,x)=>{if(voidL({...l,x}))return;const k=legHit(l);if(k===true||k===false)R[[x.sp||'f',x.d,x.h,x.a,l.t].join('|')]=[x.sp||'f',nauKat(l.t),l.p/nauR(x.sp,x.d,l.t),k?1:0,x.d+x.h]};
 for(const T of TASH)for(const k in T.t)for(const l of tasL(T)(k))add(l,l.x);
 for(const b of BETS)for(const l of betL(b))add(l,l.x);
 print('@@'+JSON.stringify({L:Object.values(R),B:BK.filter(m=>m.an&&fin(m)).map(m=>[m.s,fin(m).s])}))}

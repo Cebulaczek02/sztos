@@ -80,7 +80,7 @@ Ma pierwszeństwo przed starszym opisem „Praca z plikiem” i „Tryby zadań�
 1. `python3 -I ../publikuj.py start`. Gdy zajęte: zakończ.
 2. `python3 -I wyniki.py ../index.html`, `python3 -I sb_tasiemki.py ../index.html <dziś> <jutro>`. Kursy na dalsze dni zostają; aktualizacja główna podaje jako drugi dzień dziś + 5.
 3. Najpierw `python3 -I druzyny.py ../index.html <dziś> <jutro>` (ok. minuty): jak gra każda drużyna, policzone od nowa z wszystkich wyników sezonu. Zasady użycia są w „Jak gra drużyna”. Potem analizy i kontuzje według zasad niżej. Sprawdzone publiczne źródła: ESPN API (`scoreboard?dates=RRRRMMDD`, tylko pojedynczy dzień; `summary?event=`), Fantasy Premier League (`fantasy.premierleague.com/api/bootstrap-static/`: xG, kontuzje, zawieszenia), oficjalny raport NBA (`ak-static.cms.nba.com/referee/injury/Injury-Report_RRRR-MM-DD_GG_MMAM.pdf`, godzina nowojorska, co 15 min). Meczów, które się zaczęły, i postawionych kuponów (`/*BET*/`) nie zmieniaj.
-4. `python3 -I tasiemki.py ../index.html --nowa` (tylko aktualizacja główna; przed meczami bez `--nowa`), potem `python3 -I saldo.py ../index.html`. Kupony rozlicza się wyłącznie po zakończeniu wszystkich ich meczów.
+4. Po nowych analizach jeszcze raz `sb_tasiemki.py`, potem `python3 -I lamaki.py ../index.html --nowe` (patrz „Prawdziwe linie”). `python3 -I tasiemki.py ../index.html --nowa` (tylko aktualizacja główna; przed meczami bez `--nowa`), potem `python3 -I saldo.py ../index.html`. Kupony rozlicza się wyłącznie po zakończeniu wszystkich ich meczów.
 5. `ASOF` = teraz. `python3 -I ../publikuj.py wyslij "Aktualizacja: ..."`. Przy błędzie, którego nie umiesz naprawić: `przywroc`.
 
 ## Zasady merytoryczne (bezwzględne)
@@ -176,6 +176,15 @@ Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `
 - 25.12.2026: w 17 meczach NBA gospodarze wypadli średnio o ok. 3 pkt gorzej, niż przewidywaliśmy. To za mało, żeby zmieniać model (jeden mecz przesunął tę liczbę z 5 na 3). Sprawdzaj w raporcie, czy się utrzymuje.
 
 - 23.12.2026: wygrana i handicap tej samej drużyny zawierają się w sobie, więc na kuponie dnia koszykówki (od 25.12) może być tylko jedno z nich. Inaczej łączny kurs jest zawyżony.
+
+- 27.12.2026, przegląd wszystkich 175 rozliczonych typów: weszło ok. 80% przy zakładanych ok. 71%, więc pojedyncze typy są dobre, a kupony przegrywały przez liczbę typów (12 kuponów dnia z 18 przegrało, z tego 7 przez jeden typ). Od 28.12 kupon dnia ma najwyżej 8 typów i z jednego meczu 2 (przy małej liczbie meczów 3).
+- 27.12.2026: kupony piłkarskie brały linie i kursy z naszych szacunków, więc trafiały na nie zakłady, których Superbet nie pokazuje. Od 28.12 wszystkie kupony biorą typy tylko z pola `lm` (patrz „Prawdziwe linie”).
+
+## Prawdziwe linie, piłkarze i łamaki
+
+- `sb_tasiemki.py` po pobraniu kursów uruchamia `linie.py`: wpisuje do każdej analizy `lm` (prawdziwe rynki Superbetu). Nie edytuj `lm` ręcznie. **Dlatego po napisaniu nowych analiz uruchom `sb_tasiemki.py` jeszcze raz, a dopiero potem `tasiemki.py --nowa` i `saldo.py`.** Mecz bez `lm` nie wchodzi do kuponów. Czytaj linie „UWAGA” w wyniku.
+- `strzelcy.py`: celne strzały piłkarzy (ESPN, składy z całego sezonu, pamięć w `../strzelcy.json`). Typ „1+ celny strzał” wchodzi tylko, gdy piłkarz zaczyna mecze od 1. minuty, nie ma go w `inj` i nasze liczby nie są gorsze od kursu. Kto nie zagrał, liczy się jako zwrot. Przed meczem sprawdź skład.
+- `lamaki.py` (zakładka Łamaki): przy każdej aktualizacji uruchom `python3 -I lamaki.py ../index.html --nowe` po `sb_tasiemki.py`. Rozlicza i dokłada łamak tylko przy dobrej okazji. Nie dodawaj ich na siłę ani do balansu.
 
 ## Tasiemki (zakładka Bonus)
 
