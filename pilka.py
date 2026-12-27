@@ -7,7 +7,7 @@ Co z czego, bo tak wypadło w sprawdzianie na rozegranych meczach (26.12.2026):
 - rożne, celne strzały, kartki, faule: ocena drużyn połączona z siłą z kursów. Na 1651 meczach wyraźnie lepsze od średniej ligi;
 - xG i gole dają ocenę ataku i obrony do opisu w analizie.
 """
-import csv, io, math, re, sys, time, unicodedata, urllib.request
+import csv, io, json, math, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
@@ -162,6 +162,15 @@ def liczby(g, H, Y, S, st, r, kiedy):
     return o
 
 
+def superbet(d, H, Y, T):
+    """Kursy Superbetu z ostatniego sb_tasiemki.py, gdy football-data nie ma jeszcze średnich"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lamaki-kursy.json')
+    for x in json.load(open(p, encoding='utf-8')) if os.path.exists(p) else []:
+        if x[0] == d and nazwa(x[3], T) == H and nazwa(x[4], T) == Y:
+            m, g = ({o[0]: o[2] for o in x[5].get(k, [])} for k in ('Mecz', 'Liczba goli'))
+            if len(m) == 3: return {'AvgH': m['1'], 'AvgD': m['X'], 'AvgA': m['2'], 'Avg>2.5': g.get('powyżej 2.5'), 'Avg<2.5': g.get('poniżej 2.5'), 'sb': 1}
+
+
 def raport(L, now, wynik=None):
     """L: [sport, dzień, godzina, liga, gosp., gość, [ph,pd,pa] albo None]"""
     G, N = dane(now); teraz = now.replace(tzinfo=None); Z = {}
@@ -173,13 +182,15 @@ def raport(L, now, wynik=None):
         if k not in Z:
             z = lambda f_: ucz([(r['t'], r['HomeTeam'], r['AwayTeam'], f_(r)) for r in G[k]], teraz)
             Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal))
-        r = next((r for r in N if r['HomeTeam'] == H and r['AwayTeam'] == Y), None); q = z_kursow(r) if r else None
+        r = next((r for r in N if r['HomeTeam'] == H and r['AwayTeam'] == Y), None)
+        if not r or not z_kursow(r): r = superbet(d, H, Y, T) or r
+        q = z_kursow(r) if r else None
         gra = Z[k]['gra']; own = (gra[0] * gra[2][H] * gra[3][Y], gra[1] * gra[2][Y] * gra[3][H]); lam = q[2] if q else own; S = macierz(*lam); w, o25 = x12(S)
         if q: w, o25 = q[0], q[1]
         st = staty(Z[k], H, Y, lam); fav = w.index(max(w)) if max(w) >= .5 else None  # przy wyraźnym faworycie wynik ma być zgodny z jego wygraną
         wyn = max((S[i][j], i, j) for i in range(6) for j in range(6) if fav is None or (i > j) - (i < j) == 1 - fav)[1:]
         print('  %s %s %s – %s: ph:%.0f,pd:%.0f,pa:%.0f, przewidywany wynik %d:%d%s' % (d[5:], t, h, a, w[0] * 100, w[1] * 100, w[2] * 100, *wyn, ' | w aplikacji %s' % '/'.join(map(str, an)) if an else ''))
-        print('      źródło szans: %s; powyżej 2,5 gola %.0f%%; same wyniki i xG dałyby %.0f/%.0f/%.0f%s' % ('średnie kursy %.2f / %.2f / %.2f' % tuple(q[3]) if q else 'MODEL (brak kursów: szanse mniej pewne)', o25 * 100, *[x * 100 for x in x12(macierz(*own))[0]], '; sędzia ' + r['Referee'] if r and r.get('Referee') else ''))
+        print('      źródło szans: %s; powyżej 2,5 gola %.0f%%; same wyniki i xG dałyby %.0f/%.0f/%.0f%s' % (('kursy Superbetu' if r.get('sb') else 'średnie kursy') + ' %.2f / %.2f / %.2f' % tuple(q[3]) if q else 'MODEL (brak kursów: szanse mniej pewne)', o25 * 100, *[x * 100 for x in x12(macierz(*own))[0]], '; sędzia ' + r['Referee'] if r and r.get('Referee') else ''))
         print('      st:[["Gole", %.2f, %.2f], %s]' % (*lam, ', '.join('["%s", %.1f, %.1f]' % (n, *v) for n, v in st.items())))
         if wynik is not None: wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d'))
         for n, x in ((h, H), (a, Y)): print('      %s: tworzy x%.2f średniej ligi, pozwala rywalom na x%.2f; rożne x%.2f; ostatnie: %s' % (n, gra[2][x], gra[3][x], Z[k]['Rzuty rożne'][2][x], forma(G[k], x)))

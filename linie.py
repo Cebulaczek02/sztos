@@ -87,7 +87,7 @@ def kosz(mk, H, A, h, a):
 def wpisz(s, E, build, now):
     """E: [(wydarzenie ze szczegółami, wiersz z build() albo None)]. Zwraca aplikację z polami lm i listę opisów."""
     wy, st = modul('wyniki'), modul('strzelcy'); sez, rap = {}, []
-    mecze = [(m[0], m[1], m[3], m[4], 'f', m[2]) for m in re.findall(r"\{d:'(\d{4}-\d\d-\d\d)',time:'(\d\d:\d\d)',l:'([^']+)',v:'[^']*',h:'([^']+)',a:'([^']+)',an:\{", s)]
+    mecze = [(m[0], m[1], m[3], m[4], 'f', m[2]) for m in re.findall(r"\{d:'(\d{4}-\d\d-\d\d)',time:'(\d\d:\d\d)',l:'([^']+)',v:(?:'[^']*'|\"[^\"]*\"),h:'([^']+)',a:'([^']+)',an:\{", s)]
     mecze += [(d, t, h, a, 'b', 'NBA') for d, t, h, a, an in wy.matches(s) if an]
     for d, t, h, a, sp, l in mecze:
         if d < OD or datetime.strptime(d + t, '%Y-%m-%d%H:%M').replace(tzinfo=ZoneInfo('Europe/Warsaw')) <= now:
