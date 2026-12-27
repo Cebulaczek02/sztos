@@ -179,6 +179,9 @@ Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `
 
 - 27.12.2026, przegląd wszystkich 175 rozliczonych typów: weszło ok. 80% przy zakładanych ok. 71%, więc pojedyncze typy są dobre, a kupony przegrywały przez liczbę typów (12 kuponów dnia z 18 przegrało, z tego 7 przez jeden typ). Od 28.12 kupon dnia ma najwyżej 8 typów i z jednego meczu 2 (przy małej liczbie meczów 3).
 - 27.12.2026: kupony piłkarskie brały linie i kursy z naszych szacunków, więc trafiały na nie zakłady, których Superbet nie pokazuje. Od 28.12 wszystkie kupony biorą typy tylko z pola `lm` (patrz „Prawdziwe linie”).
+- 28.12.2026, po meczach z 27.12: im więcej typów, tym gorsza szansa przy tym samym kursie, bo marża (ok. 6-7% na typ) liczy się za każdym razem. Na prawdziwych kursach z 29.12: kurs 2 z 3 typów 44%, z 2 typów 47%; kurs 5 z 6 typów 14%, z 3 typów 18%; kurs 10 z 6 typów 7%, z 3 typów 9%. Od 29.12 (`dayShort` w aplikacji) kupon dnia bierze jak najmniej typów i z jednego meczu tylko 1. Nie wracaj do długich kuponów z „pewniaków”.
+- 28.12.2026: „drużyna strzeli gola” i „wygrana drużyny” z jednego meczu zawierają się w sobie, więc nie mogą być razem na kuponie.
+- 28.12.2026: 13 meczów piłkarskich: faworyt wygrał 7 razy (zakładane 6,8), remisy 3 (zakładane 3,2), rożne, celne i kartki średnio blisko prognoz. Goli było mniej (1,15 na drużynę zamiast 1,44), ale to za mała próba, żeby zmieniać szanse. Sprawdzić po ok. 40 meczach.
 
 ## Prawdziwe linie, piłkarze i łamaki
 
