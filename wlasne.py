@@ -16,6 +16,7 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
 - czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
+- kurs 2 (od 29.12, życzenie użytkownika): szansa ma być wyraźnie ponad 50%, więc łączny kurs może wynosić 1,65–2,10 i liczy się największa szansa (dayTwo w aplikacji: co najmniej 53% przy typach opłacalnych albo 55%, gdy szansa razy kurs daje od 0,96; wtedy stawka minimalna);
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
 import contextlib, importlib.util, io, json, math, os, re, sys, urllib.request
@@ -223,8 +224,8 @@ def tekst_b(m, rz, su, R, dk, sb, mk):
 
 
 def linia_sb(m):
-    """Różnica i suma punktów, jakie wynikają z szans Superbetu"""
-    O = [(t, p) for _, L in m['lm'] for t, o, p in L if .2 < p < .8]; best = lambda V, f: min(V, key=lambda v: sum((szansa_b(t, m['h'], m['a'], *f(v)) - p) ** 2 for t, p in O if (szansa_b(t, m['h'], m['a'], 0, 0) is not None) and ('pkt w meczu' in t) == (f(v)[1] > 0)))
+    """Różnica i suma punktów, jakie wynikają z szans Superbetu (tylko środek tabeli, od 29.12: skrajne kursy przesuwały linię o ponad punkt)"""
+    O = [(t, p) for _, L in m['lm'] for t, o, p in L if .4 < p < .6] or [(t, p) for _, L in m['lm'] for t, o, p in L if .2 < p < .8]; best = lambda V, f: min(V, key=lambda v: sum((szansa_b(t, m['h'], m['a'], *f(v)) - p) ** 2 for t, p in O if (szansa_b(t, m['h'], m['a'], 0, 0) is not None) and ('pkt w meczu' in t) == (f(v)[1] > 0)))
     return best([x / 4 for x in range(-100, 101)], lambda v: (v, 0)), best([x / 2 for x in range(340, 540)], lambda v: (0, v))
 
 
@@ -239,7 +240,7 @@ def draftkings(dni):
 
 MECZE = """;print('@@'+JSON.stringify([...M,...BK].filter(m=>m.an&&m.lm&&kick(m)>NOWT()).map(m=>({sp:m.sp||'f',d:m.d,time:m.time,l:m.l,h:m.h,a:m.a,lm:m.lm,lic:m.lic,text:m.text}))))"""
 KUPONY = """;{const N=NOWT(),S=bal(),has=new Set(BETS.map(b=>b.id)),out=[],days={};let free=S.B-S.play;for(const m of [...M,...BK])if(m.an&&m.mk){const k=(m.sp||'f')+'|'+m.d;(days[k]=days[k]||[]).push(m)}
-for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*.9)continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
+for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*(k===2?.82:.9))continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
 out.push({id,typ:'d',sp,d,k,st,mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,1])})}}
 print('@@'+JSON.stringify({out,B:S.B,play:S.play,won:S.won,n:S.done.length}))}"""
 SPR = ";print('@@'+JSON.stringify(Object.entries(WLA.P||{}).map(([k,x])=>{const [d,h,a]=k.split('|'),m=[...M,...BK].find(m=>m.d===d&&m.h===h&&m.a===a);return [k,m?legHit({t:x[0],o:x[1],x:m}):null]}).filter(x=>x[1]===true||x[1]===false)))"
