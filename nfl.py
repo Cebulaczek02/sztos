@@ -5,9 +5,12 @@
   python3 -I nfl.py --test          # sprawdzian zasady na meczach od 2006 r.
 
 Dlaczego NFL: 28.12.2026 na wyraźnych faworytach Superbet zostawiał tu ok. 96,7 zł ze 100 (tenis 96,4, NBA 96,1, piłka 95,9, siatkówka 95,2), a dane z 5534 meczów są za darmo (nflverse).
-Zasada: wygrana faworyta z szansą od 70% (kurs bez marży, Shin), gdy ranking Elo daje mu co najmniej 60%, kurs od 1,15. W ostatniej kolejce sezonu zasadniczego (18) typów nie ma, bo drużyny pewne swego oszczędzają zawodników.
-Na 5534 meczach faworyci z szansą od 70% oddawali 98 zł ze 100 (±1) przy marży rynku 2,8%; u Superbetu marża to ok. 5,5%, więc trzeba liczyć ok. 97 zł. Kursy są dokładniejsze od Elo (błąd 0,609 i 0,630).
-Kupon tygodnia: 2-3 typy, kurs 1,90-2,40, najwyższa łączna szansa. Typy i kupon po zapisaniu się nie zmieniają. Nie wchodzą do wirtualnego balansu.
+Zasada (właściciel, 28.12.2026: „stawiamy na nasze analizy, nie na faworytów”): drużynę wybiera nasza analiza, bez patrzenia, kto jest faworytem bukmachera.
+Analiza: siła drużyny z wyników (Elo, przewaga boiska), forma rozgrywającego i odpoczynek; wagi dopasowane do wszystkich dawnych meczów.
+Typ: analiza daje drużynie co najmniej 65%, albo co najmniej 55% i 6 pkt proc. więcej niż kurs bez marży. Bez ostatniej kolejki sezonu zasadniczego (18) i bez meczów, w których rozgrywający wybranej drużyny jest niepewny.
+Test (--test) na meczach od 2012 r., wagi tylko z wcześniejszych sezonów: 1763 typy, weszło 67%, z 100 zł wracało 98 zł (±1,7); typy, przy których bukmacher stawiał na rywala: 239, weszło 46%, wracało 104 zł (±7, za mało, żeby mówić o zysku). Marża rynku 2,8%, u Superbetu ok. 5,5%, więc trzeba liczyć o 1-2 zł mniej.
+Sama analiza jest zbyt pewna siebie (błąd 0,626, kursy 0,609), dlatego pokazywana szansa to 80% kursu i 20% analizy; na dawnych typach zgadzała się z wynikami.
+Kupon tygodnia: 2-3 typy, kurs 1,90-3,00, najwyższa szansa razy kurs. Typy i kupon po zapisaniu się nie zmieniają. Nie wchodzą do wirtualnego balansu.
 Typy są w ../nfl/typy.json (poza repozytorium), wyniki z ESPN.
 """
 import csv, importlib.util, io, itertools, json, math, os, re, sys, urllib.request
@@ -16,7 +19,9 @@ from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 'nfl'); PLIK = os.path.join(D, 'typy.json')
 PL, NY = ZoneInfo('Europe/Warsaw'), ZoneInfo('America/New_York')
-MIN_P, MIN_E, MIN_K = .70, .60, 1.15
+MIN_P, MIN_R, MIN_A, MIN_K = .55, .06, .65, 1.15
+wybor = lambda e, q, o: o >= MIN_K and (e >= MIN_A or e >= MIN_P and e - q >= MIN_R)
+szansa = lambda e, q: .8 * q + .2 * e  # kursy są dokładniejsze od analizy, więc ważą więcej; na dawnych typach ta liczba zgadza się z wynikami
 RX = re.compile(r'/\*SPO\*/const SPO=(.*?);/\*SPOEND\*/', re.S)
 DR = {'Arizona Cardinals': 'ARI', 'Atlanta Falcons': 'ATL', 'Baltimore Ravens': 'BAL', 'Buffalo Bills': 'BUF', 'Carolina Panthers': 'CAR', 'Chicago Bears': 'CHI', 'Cincinnati Bengals': 'CIN', 'Cleveland Browns': 'CLE', 'Dallas Cowboys': 'DAL', 'Denver Broncos': 'DEN', 'Detroit Lions': 'DET', 'Green Bay Packers': 'GB', 'Houston Texans': 'HOU', 'Indianapolis Colts': 'IND', 'Jacksonville Jaguars': 'JAX', 'Kansas City Chiefs': 'KC', 'Los Angeles Rams': 'LA', 'Los Angeles Chargers': 'LAC', 'Las Vegas Raiders': 'LV', 'Miami Dolphins': 'MIA', 'Minnesota Vikings': 'MIN', 'New England Patriots': 'NE', 'New Orleans Saints': 'NO', 'New York Giants': 'NYG', 'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT', 'Seattle Seahawks': 'SEA', 'San Francisco 49ers': 'SF', 'Tampa Bay Buccaneers': 'TB', 'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS'}
 POZ = {'QB': 'rozgrywający', 'RB': 'biegacz', 'WR': 'skrzydłowy', 'TE': 'tight end', 'OT': 'linia ataku', 'G': 'linia ataku', 'C': 'linia ataku', 'DE': 'linia obrony', 'DT': 'linia obrony', 'LB': 'obrona', 'CB': 'obrona', 'S': 'obrona'}
@@ -34,27 +39,44 @@ def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={'Us
 def mecze(): return sorted(csv.DictReader(io.StringIO(get('https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv').decode())), key=lambda r: (r['gameday'], r['gametime']))
 
 
-def elo(R, przed=None):
-    """Elo z przewagą boiska 48 pkt i wagą różnicy punktów; po sezonie wraca o 1/3 do średniej"""
-    E, sez = {}, None
-    for r in R:
-        if r['season'] != sez: E = {k: 1505 + (v - 1505) * .67 for k, v in E.items()}; sez = r['season']
-        h, a = r['home_team'], r['away_team']; d = E.get(h, 1505) - E.get(a, 1505) + (48 if r['location'] == 'Home' else 0); p = 1 / (1 + 10 ** (-d / 400))
-        if przed is not None: przed[r['game_id']] = p
-        if not r['result']: continue
-        m = float(r['result']); w = 1 if m > 0 else 0 if m < 0 else .5; k = 20 * math.log(abs(m) + 1) * 2.2 / ((d if w else -d) * .001 + 2.2) * (w - p); E[h] = E.get(h, 1505) + k; E[a] = E.get(a, 1505) - k
-    return E
+def wagi(T):
+    """Najmniejsze kwadraty: różnica punktów z trzech liczb (siła, rozgrywający, odpoczynek)"""
+    M = [[sum(x[i] * x[j] for x, _ in T) for j in range(3)] + [sum(x[i] * m for x, m in T)] for i in range(3)]
+    for i in range(3):
+        for k in range(3):
+            if k != i: f = M[k][i] / M[i][i]; M[k] = [u - f * v for u, v in zip(M[k], M[i])]
+    return [M[i][3] / M[i][i] for i in range(3)]
+
+
+class Analiza:
+    def __init__(s): s.E, s.Q, s.sez, s.T, s.ost = {}, {}, None, [], {}
+    def cechy(s, r, qh=None, qa=None):
+        f = lambda q: (lambda z: z[0] / (z[1] + 8))(s.Q.get(q, [0, 0]))
+        return [(s.E.get(r['home_team'], 1505) - s.E.get(r['away_team'], 1505) + (48 if r['location'] == 'Home' else 0)) / 25, f(qh or r['home_qb_id']) - f(qa or r['away_qb_id']), (int(r['home_rest'] or 7) - int(r['away_rest'] or 7)) / 7]
+    def ucz(s, r):
+        if r['season'] != s.sez: s.E = {k: 1505 + (v - 1505) * .67 for k, v in s.E.items()}; s.sez = r['season']; s.ost = {}
+        if not r['result']: return
+        h, a = r['home_team'], r['away_team']; x = s.cechy(r); m = float(r['result']); b = x[0] * 25; p = 1 / (1 + 10 ** (-b / 400)); w = 1 if m > 0 else 0 if m < 0 else .5
+        if r['season'] >= '2006': s.T.append((x, m))
+        k = 20 * math.log(abs(m) + 1) * 2.2 / ((b if w else -b) * .001 + 2.2) * (w - p); s.E[h] = s.E.get(h, 1505) + k; s.E[a] = s.E.get(a, 1505) - k
+        for q, z, t, n in ((r['home_qb_id'], 1, h, r['home_qb_name']), (r['away_qb_id'], -1, a, r['away_qb_name'])):
+            v = s.Q.setdefault(q, [0, 0]); v[0] = v[0] * .97 + z * (m - x[0]) / 2; v[1] = v[1] * .97 + 1; s.ost.setdefault(t, []).append((q, n))
+    def szansa(s, x, W): return .5 * (1 + math.erf(sum(u * v for u, v in zip(W, x)) / 13 / 2 ** .5))
 
 
 def test():
-    R = mecze(); P = {}; elo(R, P); sb = modul('sb_tasiemki'); dec = lambda x: 1 + float(x) / 100 if float(x) > 0 else 1 - 100 / float(x); Q = {}
+    R = mecze(); A = Analiza(); sb = modul('sb_tasiemki'); dec = lambda x: 1 + float(x) / 100 if float(x) > 0 else 1 - 100 / float(x); Q, W, sez = {}, None, None
     for r in R:
-        if not (r['home_moneyline'] and r['away_moneyline'] and r['result']) or (r['game_type'] == 'REG' and r['week'] == ('18' if r['season'] >= '2021' else '17')): continue
-        o = [dec(r['home_moneyline']), dec(r['away_moneyline'])]; q = sb.bez_marzy(o); i = 0 if o[0] < o[1] else 1; m = float(r['result']) * (1 - 2 * i); e = P[r['game_id']]; e = e if i == 0 else 1 - e
-        if q[i] >= MIN_P and e >= MIN_E and o[i] >= MIN_K:
-            for k in ('2006-2016' if r['season'] < '2017' else '2017-', 'razem'): Q.setdefault(k, []).append((q[i], o[i], m))
+        if r['season'] != sez: sez = r['season']; W = wagi(A.T) if sez >= '2012' else None
+        if W and r['home_moneyline'] and r['away_moneyline'] and r['result'] and not (r['game_type'] == 'REG' and r['week'] == ('18' if sez >= '2021' else '17')):
+            if A.sez != sez: A.E = {k: 1505 + (v - 1505) * .67 for k, v in A.E.items()}; A.sez = sez
+            o = [dec(r['home_moneyline']), dec(r['away_moneyline'])]; q = sb.bez_marzy(o); e = A.szansa(A.cechy(r), W)
+            for i, e, m in ((0, e, float(r['result'])), (1, 1 - e, -float(r['result']))):
+                if wybor(e, q[i], o[i]):
+                    for k in ('2012-2018' if sez < '2019' else '2019-', 'razem', 'razem, bukmacher widzi odwrotnie' if q[i] < .5 else 'razem, zgodnie z bukmacherem'): Q.setdefault(k, []).append((q[i], e, o[i], m, szansa(e, q[i])))
+        A.ucz(r)
     for k, q in sorted(Q.items()):
-        z = [o * (m > 0) + (m == 0) for p, o, m in q]; n = len(z); s = sum(z) / n; print('%-10s typów %d, zakładane %.1f%%, weszło %.1f%%, z 100 zł wraca %.1f (±%.1f)' % (k, n, 100 * sum(x[0] for x in q) / n, 100 * sum(x[2] > 0 for x in q) / n, 100 * s, 100 * (sum((v - s) ** 2 for v in z) / n / n) ** .5))
+        z = [x[2] * (x[3] > 0) + (x[3] == 0) for x in q]; n = len(z); v = sum(z) / n; f = lambda i: 100 * sum(x[i] for x in q) / n; print('%-34s typów %d, kursy dawały %.1f%%, analiza %.1f%%, szansa %.1f%%, weszło %.1f%%, z 100 zł wraca %.1f (±%.1f)' % (k, n, f(0), f(1), f(4), 100 * sum(x[3] > 0 for x in q) / n, 100 * v, 100 * (sum((y - v) ** 2 for y in z) / n / n) ** .5))
 
 
 def wyniki(B, now):
@@ -91,14 +113,14 @@ def opis(R, INJ, r, f, u, p, e, now):
     B = []
     for t in (f, u):
         o, q = braki(INJ, A[t], now); B.append('%s: %s%s.' % (A[t], 'kontuzjowani ' + ', '.join(o) if o else 'brak ważnych nieobecnych', '; niepewni ' + ', '.join(q) if q else ''))
-    T.append('Nasz ranking z wyników daje faworytowi %d%%, a kursy bez marży %d%%.' % (round(e * 100), round(p * 100)))
+    T.append('%s to nasz wybór: analiza (wyniki, boisko, forma rozgrywającego, odpoczynek) daje jej %d%%, a bukmacher %d%%.' % (A[f], round(e * 100), round(p * 100)))
     return T, B
 
 
 def main():
     if '--test' in sys.argv: return test()
     now = datetime.now(PL); os.makedirs(D, exist_ok=True); S = json.load(open(PLIK, encoding='utf-8')) if os.path.exists(PLIK) else {'typy': [], 'kupony': []}
-    wyniki(S['typy'], now); R = mecze(); E = elo(R); m = modul('sb_tasiemki'); st = m.get('struct')['data']; T = {t['id']: t['localNames'].get('pl-PL') or '' for t in st['tournaments']}
+    wyniki(S['typy'], now); R = mecze(); AN = Analiza(); [AN.ucz(r) for r in R]; W0 = wagi(AN.T); m = modul('sb_tasiemki'); st = m.get('struct')['data']; T = {t['id']: t['localNames'].get('pl-PL') or '' for t in st['tournaments']}
     INJ = {t['displayName']: t['injuries'] for t in json.loads(get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'))['injuries']}
     u = now.astimezone(ZoneInfo('UTC')); L = m.get('events/by-date?currentStatus=active&offerState=prematch&startDate=%s&endDate=%s' % (u.strftime('%Y-%m-%d+%H:%M:%S'), (u + timedelta(days=7)).strftime('%Y-%m-%d+%H:%M:%S')))['data']
     N = {b['id']: b for b in S['typy']}
@@ -111,20 +133,23 @@ def main():
         if not r: print('UWAGA: nie ma w terminarzu', g); continue
         od = {x['name']: x['price'] for x in m.get('events/%s' % e['eventId'])['data'][0]['odds'] if x['marketName'] == 'Zwycięzca (z dogrywką)' and x.get('status') == 'active'}
         if set(od) != {'1', '2'}: continue
-        o = [od['1'], od['2']]; q = m.bez_marzy(o); i = 0 if o[0] < o[1] else 1; el = 1 / (1 + 10 ** (-(E.get(h, 1505) - E.get(a, 1505) + (48 if r['location'] == 'Home' else 0)) / 400)); el = el if i == 0 else 1 - el
-        qb = any(z['status'] in ('Questionable', 'Doubtful') and (z['athlete'].get('position') or {}).get('abbreviation') == 'QB' for z in INJ.get(g[i], []))
-        ok = q[i] >= MIN_P and el >= MIN_E and o[i] >= MIN_K and not (r['game_type'] == 'REG' and r['week'] == '18') and not qb
-        print('%s %s %s – %s: %s kurs %.2f, szansa %.0f%%, Elo %.0f%%%s' % ('TYP  ' if ok else 'pomijam', t.strftime('%d.%m %H:%M'), *g, g[i], o[i], 100 * q[i], 100 * el, ' (niepewny rozgrywający)' if qb else ''))
+        def rozgr(t, n):  # kto rozgrywał ostatnio; gdy jest kontuzjowany, poprzedni zdrowy
+            zl = {z['athlete']['displayName'] for z in INJ.get(n, []) if z['status'] in ('Out', 'Injured Reserve')}
+            return next((x for x in reversed(AN.ost.get(t, [])) if x[1] not in zl), ('?', '?'))
+        qh, qa = rozgr(h, g[0]), rozgr(a, g[1]); o = [od['1'], od['2']]; q = m.bez_marzy(o); e1 = AN.szansa(AN.cechy(r, qh[0], qa[0]), W0); i = 0 if e1 >= .5 else 1; el = max(e1, 1 - e1)
+        qb = any(z['status'] in ('Questionable', 'Doubtful') and z['athlete']['displayName'] == (qh, qa)[i][1] for z in INJ.get(g[i], []))
+        ok = wybor(el, q[i], o[i]) and not (r['game_type'] == 'REG' and r['week'] == '18') and not qb
+        print('%s %s %s (%s) – %s (%s): analiza wskazuje %s %.0f%%, bukmacher daje %.0f%%, kurs %.2f%s' % ('TYP  ' if ok else 'pomijam', t.strftime('%d.%m %H:%M'), g[0], qh[1], g[1], qa[1], g[i], 100 * el, 100 * q[i], o[i], ' (niepewny rozgrywający)' if qb else ''))
         tx, br = opis(R, INJ, r, DR[g[i]], DR[g[1 - i]], q[i], el, now)
         if e['eventId'] in N:
             if t > now: N[e['eventId']].update(tx=tx, br=br, inj=now.strftime('%d.%m, %H:%M'))  # kurs i typ zostają, odświeżamy tylko opis i kontuzje
-        elif ok: S['typy'].append({'id': e['eventId'], 'start': t.isoformat(), 'h': g[0], 'a': g[1], 'typ': g[i], 'o': o[i], 'p': round(q[i], 3), 'elo': round(el, 3), 'kol': r['week'] if r['game_type'] == 'REG' else r['game_type'], 'tx': tx, 'br': br, 'inj': now.strftime('%d.%m, %H:%M'), 'kiedy': now.strftime('%d.%m, %H:%M'), 'r': None})
+        elif ok: S['typy'].append({'id': e['eventId'], 'start': t.isoformat(), 'h': g[0], 'a': g[1], 'typ': g[i], 'o': o[i], 'p': round(szansa(el, q[i]), 3), 'q': round(q[i], 3), 'elo': round(el, 3), 'kol': r['week'] if r['game_type'] == 'REG' else r['game_type'], 'tx': tx, 'br': br, 'inj': now.strftime('%d.%m, %H:%M'), 'kiedy': now.strftime('%d.%m, %H:%M'), 'r': None})
     W = [b for b in S['typy'] if b['r'] is None and datetime.fromisoformat(b['start']) > now]; uz = {i for k in S['kupony'] for i in k['ids']}
     best = None
     for n in (2, 3):
         for c in itertools.combinations([b for b in W if b['id'] not in uz], n):
             o, p = math.prod(b['o'] for b in c), math.prod(b['p'] for b in c)
-            if 1.9 <= o <= 2.4 and (not best or p > best[1]): best = (o, p, c)
+            if 1.9 <= o <= 3 and (not best or o * p > best[0] * best[1]): best = (o, p, c)
     if best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
         S['kupony'].append({'ids': [b['id'] for b in best[2]], 'o': round(best[0], 2), 'p': round(best[1], 3), 'kiedy': now.strftime('%d.%m, %H:%M')}); print('KUPON kurs %.2f szansa %.0f%%: %s' % (best[0], best[1] * 100, ', '.join(b['typ'] for b in best[2])))
     json.dump(S, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

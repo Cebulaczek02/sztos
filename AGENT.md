@@ -174,7 +174,7 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 
 ## Zakładka „NFL i tenis” (od 28.12.2026)
 
-Przy każdej aktualizacji po `tenis.py` uruchom `python3 -I nfl.py ../index.html`: rozlicza typy (ESPN), dodaje nowe, układa kupon NFL (kurs 1,90–2,40), odświeża kontuzje i wpisuje blok `/*SPO*/` razem z typami tenisowymi. Bloku nie edytuj ręcznie. To próba: nie wchodzi do balansu ani kuponów dnia. Kolejny sport dodawaj dopiero po sprawdzeniu na dawnych wynikach.
+Przy każdej aktualizacji po `tenis.py` uruchom `python3 -I nfl.py ../index.html`: rozlicza typy (ESPN), dodaje nowe, układa kupon NFL (kurs 1,90–3,00), odświeża kontuzje i wpisuje blok `/*SPO*/` razem z typami tenisowymi. Bloku nie edytuj ręcznie. **Drużynę wybiera nasza analiza, a nie kurs** (właściciel: „stawiamy na nasze analizy, nie na faworytów”); zasada i test są w opisie `nfl.py`. To próba: nie wchodzi do balansu ani kuponów dnia. Kolejny sport dodawaj dopiero po sprawdzeniu na dawnych wynikach.
 Porównanie z 28.12 (szansa × kurs na faworytach od 70% u Superbetu): dart 0,969 (brak danych historycznych), NFL 0,967, tenis 0,964, NBA 0,961, piłka i Euroliga 0,959, NCAA 0,955, siatkówka 0,952. W NHL nie było faworytów od 70%. Żaden sport nie wychodzi na plus.
 
 ## Tenis (typy widoczne w zakładce „NFL i tenis”)
