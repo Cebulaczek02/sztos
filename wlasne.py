@@ -12,6 +12,9 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - NBA: szansa z kursów Superbetu przesunięta o różnicę między linią DraftKings (ESPN) a linią Superbetu; hamulcem jest własna ocena z kontuzjami (braki.py);
 - piłka (od 28.12): średnia szansa wielu bukmacherów (football-data) albo, gdy jej jeszcze nie ma, średnia Superbetu i DraftKings. Na 29 514 meczach taka szansa dobrze mówiła, ile wart jest kurs jednego bukmachera (wart 97-100 zł: wracało 98; ponad 100: 103, ale mało przypadków);
 - więcej lig (LIGI2, blok WLA.X): tylko mecze, w których jest typ z szansą razy kurs od 1, najwyżej MAXX najlepszych na dzień. Wagi prognoz sprawdzone w 13 nowych ligach: wszędzie lepsze od średniej ligi. Wyniki tych meczów pobiera ten skrypt (WLA.F, po numerze meczu ESPN);
+- sprawdzanie procentów (WLA.P, WLA.K): z każdego meczu zapisuje najlepszy typ każdego rodzaju z szansą sprzed poprawki. Gdy rodzaj ma 30 rozliczonych typów i wchodzi rzadziej, niż zakładałem, jego szanse maleją, ostrożnie przy małej próbie. Nigdy nie rosną;
+- kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
+- czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ (dayOff w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
@@ -134,6 +137,50 @@ def oferta(sb, now):
     return out
 
 
+def kat(sp, t):
+    if sp == 'b': return 'Koszykówka: suma punktów' if 'pkt w meczu' in t else 'Koszykówka: wynik'
+    return next((n for z, n in (('rożn', 'Rzuty rożne'), ('celn', 'Celne strzały'), ('kart', 'Kartki')) if z in t), 'Gole' if re.search('gol|strzel', t) else 'Wynik meczu')
+
+
+def sprawdz(W, S):
+    """S: [[klucz, wszedł?], ...] z aplikacji -> poprawki szans W['K'] = {rodzaj: [typów, zakładane, weszło, mnożnik]}"""
+    G = {}
+    for k, h in S: W['P'][k][3] = h; G.setdefault(k.split('|')[3], []).append((W['P'][k][2], h))
+    W['K'] = {}
+    for n, L in sorted(G.items()):
+        sp, sh = sum(p for p, _ in L), sum(h for _, h in L); var = sum(p * (1 - p) for p, _ in L) / sp ** 2
+        c = 1 + min(0, (sh - sp) / sp * .0036 / (.0036 + var)) if len(L) >= 30 else 1; W['K'][n] = [len(L), round(sp, 1), sh, round(max(.85, c), 3)]
+        print('  Sprawdzanie: %s, typów %d, powinno wejść %.1f, weszło %d, poprawka szans x%.3f' % (n, *W['K'][n]))
+
+
+def popraw(W, KO, q, sp, mk):
+    """Zapisuje najlepsze typy do sprawdzania, odrzuca typy przez kontuzje i poprawia szanse rodzajów, które wchodzą za rzadko"""
+    N = {}
+    for _, O in mk:
+        for t, o, p in O:
+            n = kat(sp, t)
+            if p >= .4 and o * p >= .97 and (n not in N or o * p > N[n][1] * N[n][2]): N[n] = [t, o, p, None]
+    zle = KO.get(q, {}).get('odrzuc', []); out = [[n, [[t, o, round(p * W['K'].get(kat(sp, t), [0, 0, 0, 1])[3], 3)] for t, o, p in O if t not in zle]] for n, O in mk]
+    return [x for x in out if x[1]], N
+
+
+def tekst_k(k, x):
+    _, h, a = k.split('|'); z = []
+    for n, b, q in ((h, x.get('h'), x.get('hq')), (a, x.get('a'), x.get('aq'))): z.append('%s: %s' % (n, '; '.join(filter(None, [b and 'nie zagra ' + ', '.join(b), q and 'niepewni ' + ', '.join(q)])) or 'brak zgłoszonych braków'))
+    return 'Kontuzje i zawieszenia (Sports Mole, %s). %s.%s' % (x['kiedy'], '. '.join(z), ' ' + x['uw'] if x.get('uw') else '')
+
+
+def zdarzenia(s):
+    """Czerwone kartki [strona, minuta] i zmiany przez kontuzję [strona, kto zszedł, minuta] z relacji ESPN"""
+    N = {z['team']['displayName']: 'ha'[z['homeAway'] == 'away'] for z in s['header']['competitions'][0]['competitors']}; R, I = [], []
+    for e in s.get('keyEvents', []):
+        if 'red card' in e['type']['text'].lower() and e.get('team', {}).get('displayName') in N: R.append([N[e['team']['displayName']], e['clock'].get('displayValue', '').rstrip("'")])
+    for c in s.get('commentary', []):
+        m = re.match(r'Substitution, (.+?)\. .+ replaces (.+?) because of an injury', c.get('text', ''))
+        if m and m[1] in N: I.append([N[m[1]], m[2], c.get('time', {}).get('displayValue', '').rstrip("'")])
+    return {'r': R, 'i': I}
+
+
 def wyniki_x(W, now):
     """Wyniki dodatkowych meczów po numerze ESPN"""
     for k, x in W['X'].items():
@@ -146,8 +193,17 @@ def wyniki_x(W, now):
         f = {'s': [int(S['home']['score']), int(S['away']['score'])]}
         if H.get('wonCorners', 0) + A.get('wonCorners', 0) > 0:  # bez statystyk ESPN: rożne, kartki i celne zostają nierozliczone
             f.update({'c': [int(z.get('wonCorners', 0)) for z in (H, A)], 'k': [int(z.get('yellowCards', 0) + z.get('redCards', 0)) for z in (H, A)], 'so': [int(z.get('shotsOnTarget', 0)) for z in (H, A)]})
-        W['F'][k] = f; print('  KONIEC', k, f)
+        W['F'][k] = f; W['Z'][k] = zdarzenia(s); print('  KONIEC', k, f, W['Z'][k])
         if k in W['A']: [W['A'][k].pop(z, None) for z in ('lic', 'st', 'text')]
+
+
+def zdarzenia_f(W, now):
+    """To samo dla meczów z lig głównych, które są w kuponach OFF"""
+    for k, (kod, i, t) in W['E'].items():
+        if k in W['Z'] or datetime.strptime(k[:10] + t, '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now - timedelta(minutes=100): continue
+        try: s = gx('%s%s/summary?event=%s' % (ESPN, kod, i))
+        except OSError: continue
+        if s['header']['competitions'][0]['status']['type']['name'].startswith(('STATUS_FULL_TIME', 'STATUS_FINAL')): W['Z'][k] = zdarzenia(s)
 
 
 def wybor(mk):
@@ -186,13 +242,20 @@ KUPONY = """;{const N=NOWT(),S=bal(),has=new Set(BETS.map(b=>b.id)),out=[],days=
 for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*.9)continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
 out.push({id,typ:'d',sp,d,k,st,mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,1])})}}
 print('@@'+JSON.stringify({out,B:S.B,play:S.play,won:S.won,n:S.done.length}))}"""
+SPR = ";print('@@'+JSON.stringify(Object.entries(WLA.P||{}).map(([k,x])=>{const [d,h,a]=k.split('|'),m=[...M,...BK].find(m=>m.d===d&&m.h===h&&m.a===a);return [k,m?legHit({t:x[0],o:x[1],x:m}):null]}).filter(x=>x[1]===true||x[1]===false)))"
 off = lambda s: s.replace("const TRYB=", "const TRYB=false&&", 1)
 
 
 def main():
     p = sys.argv[1]; s = open(p, encoding='utf-8').read(); now = datetime.now(PL); tas = modul('tasiemki'); W = json.loads(RX.search(s)[1]); kiedy = now.strftime('%d.%m, %H:%M'); cicho = io.StringIO()
     X = tas.run_js(s, now, MECZE); F = [m for m in X if m['sp'] == 'f']; N = [m for m in X if m['sp'] == 'b']; k = lambda m: '|'.join((m['d'], m['h'], m['a']))
-    [W.setdefault(z, {}) for z in 'XF']; wyniki_x(W, now); pi, sb, ln = modul('pilka'), modul('sb_tasiemki'), modul('linie'); OF = oferta(sb, now); glowne = {n: c for c, n in pi.LIGI.items()}
+    [W.setdefault(z, {}) for z in 'XFZEPK']; wyniki_x(W, now); zdarzenia_f(W, now); PROBA = '--proba' in sys.argv; KP = os.path.join(HERE, '..', 'kursy')
+    zap = lambda: RX.sub(lambda _: '/*WLA*/const WLA=%s;/*WLAEND*/' % json.dumps(W, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('*/', '* /'), s, count=1)
+    sprawdz(W, tas.run_js(off(zap()), now, SPR))
+    try: KO = json.load(open(os.path.join(KP, 'kontuzje-off.json'), encoding='utf-8'))
+    except OSError: KO = {}
+    zapis = lambda q, N: ([W['P'].pop(z) for z in [z for z in W['P'] if z.startswith(q + '|')]], W['P'].update({q + '|' + n: v for n, v in N.items()}))
+    pi, sb, ln = modul('pilka'), modul('sb_tasiemki'), modul('linie'); OF = oferta(sb, now); glowne = {n: c for c, n in pi.LIGI.items()}
     # wszystkie mecze piłkarskie: te z aplikacji (F) i dodatkowe z innych lig; nazwa ligi do obliczeń = kod
     L = []
     for m in F: L.append((glowne.get(m['l']), m, None))
@@ -220,22 +283,27 @@ def main():
             g = None
             if SBK[n]:
                 A_, B_ = ({'S': pi.macierz(*z), 'w': pi.x12(pi.macierz(*z))[0], 'st': None} for z in (w['k'][0], SBK[n][2])); g = lambda t, A_=A_, B_=B_: szansa_f(t, h, a, A_) - szansa_f(t, h, a, B_)
-            mk = rynki(m, lambda t: szansa_f(t, h, a, w), g); txt = tekst_f(m, w, mk)
+            mk, NP = popraw(W, KO, k(m), 'f', rynki(m, lambda t: szansa_f(t, h, a, w), g)); txt = tekst_f(m, w, mk)
+            if k(m) in KO: txt.insert(1, tekst_k(k(m), KO[k(m)]))
             wiele = any(z['HomeTeam'] == w['on'][0] and z['AwayTeam'] == w['on'][1] and pi.z_kursow(z) for z in NAD)
             if wiele or m['dk']: txt.insert(2, 'Szanse na wynik i gole to %s.' % ('średnia z kursów wielu bukmacherów' if wiele else 'średnia z kursów Superbetu i DraftKings'))
-            if nowy is None: W['A'][k(m)] = {'mk': mk, 'text': txt}; continue
+            if nowy is None:
+                W['A'][k(m)] = {'mk': mk, 'text': txt}; zapis(k(m), NP)
+                if ID[n]: W['E'][k(m)] = [LIGI2[c][2], ID[n], m['time']]
+                continue
             najl = max((o * p for _, O in mk for _, o, p in O if p >= .4), default=0)
             if not ID[n]: print('  nie ma w ESPN, więc nie do rozliczenia:', m['l'], h, '–', a); continue
-            kand.append((najl, c, m, mk, txt, x, w))
+            m['np'] = NP; kand.append((najl, c, m, mk, txt, x, w))
         wB = {'|'.join((l[1], l[4], l[5])) for b in W['B'] for l in b['L']}
-        for q in [q for q, x in W['X'].items() if q not in W['F'] and q not in wB and datetime.strptime(x['d'] + x['time'], '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now]: del W['X'][q]; W['A'].pop(q, None)
+        for q in [q for q, x in W['X'].items() if q not in W['F'] and q not in wB and datetime.strptime(x['d'] + x['time'], '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now]: del W['X'][q]; W['A'].pop(q, None); zapis(q, {})
         ile = {}
         for najl, c, m, mk, txt, x, w in sorted(kand, key=lambda z: -z[0]):
             q = k(m)
             if q not in wB and (najl < 1 or ile.get(m['d'], 0) >= MAXX): continue
             ile[m['d']] = ile.get(m['d'], 0) + 1; p_ = [round(100 * z) for z in w['k'][1]]; p_[1] = 100 - p_[0] - p_[2]; W['X'][q] = {'d': m['d'], 'time': m['time'], 'l': m['l'], 'h': m['h'], 'a': m['a'], 'e': [LIGI2[c][2], ID[m['n']]]}
-            fav = max(p_); S_ = pi.macierz(*w['k'][0]); fw = p_.index(fav) if fav >= 50 else None; wy = max((S_[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]
+            zapis(q, m['np']); fav = max(p_); S_ = pi.macierz(*w['k'][0]); fw = p_.index(fav) if fav >= 50 else None; wy = max((S_[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]
             W['A'][q] = {'ph': p_[0], 'pd': p_[1], 'pa': p_[2], 's': list(wy), 'st': x['_st'], 'psrc': 'kursy bukmacherów bez marży', 'lic': {z: v for z, v in x.items() if z[0] != '_'}, 'mk': [[z, sorted(sorted([o for o in O if o[2] >= .4], key=lambda o: -o[1] * o[2])[:9], key=lambda o: -o[2])] for z, O in mk if any(o[2] >= .4 for o in O)], 'text': txt}
+            if q in KO: W['A'][q]['ko'] = 1
         print('  Inne ligi: w ofercie %d, z opłacalnym typem %d, pokazane %s' % (len(kand), sum(z[0] >= 1 for z in kand), ile))
     if N:
         dr = modul('druzyny'); G = dr.mecze('basketball/nba', dr.miesiace(6, now)); Q = dr.ucz_nba(G, now, **dr.NBA); T = list(Q['A'])
@@ -251,14 +319,19 @@ def main():
             if R: a -= R[0][0] + R[0][1] / 2; b -= R[1][0] + R[1][1] / 2
             rz, su = a - b, a + b; lsb = linia_sb(m); dk = DK.get((H, Y, c.astimezone(timezone.utc).strftime('%Y-%m-%dT%H'))); q = round(100 * phi(rz / SR)); l = dict(m['lic'] or {}); l['wl'] = [q, 100 - q]
             if not dk: print('  bez linii DraftKings:', m['h'], '–', m['a'])
-            mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), (lambda t: szansa_b(t, m['h'], m['a'], *dk) - szansa_b(t, m['h'], m['a'], *lsb)) if dk else None)
+            mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), (lambda t: szansa_b(t, m['h'], m['a'], *dk) - szansa_b(t, m['h'], m['a'], *lsb)) if dk else None); mk, NP = popraw(W, KO, k(m), 'b', mk); zapis(k(m), NP)
             W['A'][k(m)] = {'lic': l, 'mk': mk, 'text': tekst_b(m, rz, su, R, dk, lsb, mk), 'wlk': 1 if R else 0}; print('  %s – %s: DraftKings %s, Superbet %s, własna %.1f/%.0f' % (m['h'], m['a'], dk, lsb, rz, su))
-    zap = lambda: RX.sub(lambda _: '/*WLA*/const WLA=%s;/*WLAEND*/' % json.dumps(W, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('*/', '* /'), s, count=1)
     s = zap(); r = tas.run_js(off(s), now, KUPONY)
     for b in r['out']:
         b['kiedy'] = kiedy; W['B'].append(b); o = q = 1
         for l in b['L']: o *= l[7]; q *= l[8]
         print('OFF', b['id'], 'stawka', b['st'], 'kurs %.2f szansa %.0f%%' % (o, 100 * q), [(l[4], l[6], l[7], l[8]) for l in b['L']])
+    if PROBA:
+        Q = {}
+        for b in W['B']:
+            for l in b['L']:
+                if l[0] == 'f' and datetime.strptime(l[1] + l[2], '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now: L_ = Q.setdefault('|'.join((l[1], l[4], l[5])), []); L_ += [l[6]] * (l[6] not in L_)
+        json.dump(Q, open(os.path.join(KP, 'kandydaci.json'), 'w', encoding='utf-8'), ensure_ascii=False); print('PRÓBA: nic nie zapisane w aplikacji. Teraz: python3 -I kontuzje.py'); return
     open(p, 'w', encoding='utf-8').write(zap())
     print('Tryb OFF: analiz %d, balans %.2f zł, w grze %.2f zł, rozliczone %d, weszło %d' % (len(W['A']), r['B'], r['play'] + sum(b['st'] for b in r['out']), r['n'], r['won']))
 
