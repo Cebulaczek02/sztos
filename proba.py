@@ -5,6 +5,8 @@
   python3 -I proba.py ../index.html --historia  # porównanie na meczach z dwóch sezonów pięciu lig
 
 Aplikacja układa kupony dnia po staremu. Tu dla tych samych dni i meczów powstaje kupon z jak najmniejszą liczbą typów (kurs 2 do 2, kurs 5 do 4, kurs 10 do 5, z meczu 1).
+Druga próba, „faworyci” (tylko piłka, od 30.12.2026): same wygrane faworytów z kursem 1,20-1,60, od największej szansy, aż do kursu 2, 5 albo 10. Gdy faworytów jest za mało, kuponu nie ma.
+Na 2606 dniach z 14 sezonów pięciu lig kupon z kursem 2 z faworytów zwracał 103 zł ze 100 zł (±3), a z typów „nie przegra” i goli 88 zł (±2). Średnie kursy rynku; zakres kursów wybrany po obejrzeniu danych, więc prawdziwy wynik może być gorszy. Marża Superbetu na Premier League to 7,1%, a średnia rynku ok. 4,3%, więc u nas trzeba liczyć o ok. 5 zł mniej.
 Kupony próbne są w ../proba-kupony.json (poza repozytorium), nie wchodzą do balansu i po zapisaniu się nie zmieniają.
 """
 import importlib.util, json, os, re, sys
@@ -27,6 +29,16 @@ def kursy(L):
     o = p = 1
     for x in L: o *= x[7]; p *= x[8]
     return o, p
+
+
+def faworyci(W, T):
+    """W: typy „Wygrana …” z jednego dnia jako wiersze kuponu"""
+    L, o = [], 1
+    for x in sorted((x for x in W if 1.2 <= x[7] <= 1.6), key=lambda x: -x[8]):
+        L.append(x); o *= x[7]
+        if o >= T * .92: return L
+        if len(L) >= {2: 3, 5: 6, 10: 8}[T]: break
+    return None
 
 
 def historia(tas, s, now):
@@ -73,15 +85,21 @@ def main():
         for i, L in tas.run_js(s.replace(a, "bc=dayShort").replace("function dayBest(gr,T)", KROTKI + "function dayBest(gr,T)"), now, js):
             if i in nowe:
                 B[i] = {'L': L, 'kiedy': now.strftime('%d.%m, %H:%M')}; o, p = kursy(L); print('PRÓBA', i, 'typów', len(L), 'kurs %.2f szansa %.0f%%' % (o, p * 100), [(x[4], x[6], x[7]) for x in L])
+        dni = sorted({app[i]['d'] for i in nowe if app[i]['sp'] == 'f'})
+        W = tas.run_js(s, now, ";print('@@'+JSON.stringify(M.filter(m=>m.an&&%s.includes(m.d)&&kick(m)>NOWT()).flatMap(m=>m.mk.flatMap(f=>f.opts).filter(o=>o.t.startsWith('Wygrana ')).map(o=>['f',m.d,m.time,m.l,m.h,m.a,o.t,o.o,o.p,o.sb||0]))))" % json.dumps(dni)) if dni else []
+        for i in nowe:
+            L = app[i]['sp'] == 'f' and i in B and faworyci([x for x in W if x[1] == app[i]['d']], int(i.split('|')[-1]))
+            if L: B[i]['F'] = L; o, p = kursy(L); print('FAWORYCI', i, 'typów', len(L), 'kurs %.2f szansa %.0f%%' % (o, p * 100), [(x[6], x[7]) for x in L])
         json.dump(B, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     para = [[i, app[i]['L'], B[i]['L'], app[i]['st']] for i in B if i in app]
     if not para: return print('Próba: brak kuponów do porównania')
+    para += [['F' + i, app[i]['L'], B[i]['F'], app[i]['st']] for i in B if i in app and B[i].get('F')]
     r = tas.run_js(s, now, ";{const w=L=>{const Q=betL({L,mp:0}),h=Q.map(legHit);const fin=L.every(([sp,d,t,l,ho,a])=>FIN[d+'|'+ho+'|'+a]);return !fin?null:h.some(x=>x===false)?0:h.some(x=>x===null||x===undefined)&&!Q.every(l=>legO(l)===1||legHit(l))?null:Q.reduce((a,l)=>a*legO(l),1)};print('@@'+JSON.stringify(%s.map(([i,a,b,st])=>[i,w(a),w(b),st])))}" % json.dumps(para))
     S = {}
     for i, a, b, st in r:
         k = i.split('|')[-1]
         if a is not None and b is not None:
-            for q in (k, 'razem'):
+            for q in (['faworyci'] if i[0] == 'F' else [k, 'razem']):
                 z = S.setdefault(q, [0, 0, 0, 0., 0., 0.]); z[0] += 1; z[1] += a > 0; z[2] += b > 0; z[3] += st; z[4] += a * st; z[5] += b * st
     print('Próba: zapisane %d, rozliczone u obu %d' % (len(B), S.get('razem', [0])[0]))
     for k, z in S.items(): print('  kurs %-5s kuponów %d: aplikacja weszło %d, próba weszło %d; postawione %.0f zł, zwrot aplikacja %.2f, próba %.2f' % (k, *z))

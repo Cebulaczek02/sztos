@@ -39,7 +39,7 @@ def P(x):
 
 
 def bez_marzy(o):
-    """Kursy -> szanse bez marży (Shin). Na 25 984 meczach dokładniejsze dla wyniku i goli, a na 4158 meczach dla zwycięzcy NBA; reszta rynków: zwykły podział."""
+    """Kursy -> szanse bez marży (Shin). Na 25 984 meczach dokładniejsze dla wyniku i goli, a na 4158 meczach dla NBA (zwycięzca, handicap, suma punktów); reszta rynków: zwykły podział."""
     q = [1 / x for x in o]; s = sum(q); lo, hi = 0., .3; g = lambda z: [((z * z + 4 * (1 - z) * x * x / s) ** .5 - z) / (2 * (1 - z)) for x in q]
     for _ in range(40):
         z = (lo + hi) / 2
@@ -111,8 +111,8 @@ def build(ev, cat, tour):
                 return None
             x = float(mm.group(2))
             return mm.group(1) + (' przegra najwyżej %d pkt albo wygra' % int(x) if x > 0 else ' wygra różnicą ponad ' + P(-x) + ' pkt')
-        add('Handicap', pairs(g('Handicap (z dogrywką)'), hl))
-        add('Punkty', pairs(g('Liczba punktów (z dogrywką)'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' pkt w meczu'))
+        add('Handicap', pairs(g('Handicap (z dogrywką)'), hl, nba))
+        add('Punkty', pairs(g('Liczba punktów (z dogrywką)'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' pkt w meczu', nba))
     if not mk:
         return None
     t = pl_time(ev['matchDate'])

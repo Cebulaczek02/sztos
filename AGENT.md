@@ -165,8 +165,10 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 - Pisz precyzyjnie: każde zdanie oceny ma liczbę albo nazwisko, każda kontuzja ma wagę (ile meczów zaczynał, ile goli lub punktów daje). Na ok. godzinę przed meczem zamień przewidywany skład na oficjalny.
 - W poniedziałki uruchom `druzyny.py --test`. Jeśli kursy przestaną być lepsze od modelu albo statystyki przestaną bić średnią ligi, zapisz to we „Wnioskach”.
 
-- **Marża (28.12.2026):** szanse z kursów liczy metoda Shina (`bez_marzy` w `pilka.py` i `sb_tasiemki.py`). Na 25 984 meczach z 13 sezonów była dokładniejsza od zwykłego podziału marży dla wyniku (4 odchylenia) i goli (2,4); poprawa jest mała. Zwykły podział zaniżał szanse wyraźnych faworytów o 1–2 pkt proc. Rożne, kartki, celne strzały i linie NBA poza zwycięzcą: zwykły podział, bo nie ma na czym tego sprawdzić.
+- **Marża (28.12.2026):** szanse z kursów liczy metoda Shina (`bez_marzy` w `pilka.py` i `sb_tasiemki.py`). Na 25 984 meczach z 13 sezonów była dokładniejsza od zwykłego podziału marży dla wyniku (4 odchylenia) i goli (2,4); poprawa jest mała. Zwykły podział zaniżał szanse wyraźnych faworytów o 1–2 pkt proc. NBA: od 28.12 także handicapy i sumy punktów (rozkład z 4158 meczów pasował do Shina lepiej w 10 z 12 przedziałów, ale linie były tylko z 2 meczów; sprawdź jeszcze raz, gdy będzie ich więcej). Rożne, kartki, celne strzały i gole jednej drużyny: zwykły podział, bo nie ma na czym tego sprawdzić.
 - **Rozrzut NBA (28.12.2026):** na 4158 meczach z lat 2023–2026 wyniki odbiegały od linii bukmacherów o 13,7 pkt (różnica) i 17,8 pkt (suma). Wcześniejsze 12,6 zawyżało szanse typów „przegra najwyżej…”. Granie dzień po dniu, wysokie linie i duzi faworyci: linia już to uwzględnia, nie poprawiaj jej z tego powodu.
+
+- **Z czego składać kupon (28.12.2026, 26 tys. meczów):** z 100 zł wracało: wygrana faworyta z kursem 1,20–1,55 ok. 99,5 zł, „nie przegra” 96–97 zł, „ktoś wygra” 94–97 zł, gole 2,5 95–97 zł. Im więcej typów z małym kursem, tym więcej marży. Aplikacja układa kupony po staremu; wersję z faworytów sprawdza `proba.py` („FAWORYCI”). Zmień aplikację tylko na polecenie właściciela.
 
 ## Tenis (próba poza aplikacją)
 
