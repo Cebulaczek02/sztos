@@ -147,6 +147,24 @@ def z_linii(mk, h, a):
     return pol(R), pol(S)
 
 
+def klucze_nba(L, h, a, bh, ba, srednia):
+    """Co rozstrzyga ten mecz: 2-3 rzeczy, którymi różni się od przeciętnego meczu NBA"""
+    K = []; n = lambda x: ('%.1f' % x).replace('.', ','); T = (h, a); l, su = L['l'], L['su']
+    if l is not None and abs(l) >= 9: K.append((abs(l) / 5, 'Wyraźny faworyt: %s, linia %s pkt. Przy dużej przewadze podstawowi gracze schodzą wcześniej, więc końcówka może zmienić różnicę i sumę punktów.' % (T[l < 0], n(abs(l)))))
+    elif l is not None and abs(l) <= 3: K.append((1.6 - abs(l) / 4, 'Wyrównany mecz: linia tylko %s pkt. Zwycięzcę może wyłonić ostatnia minuta.' % n(abs(l))))
+    if su is not None and abs(su - srednia) >= 4: K.append((abs(su - srednia) / 6, 'Bukmacher czeka na %s mecz niż zwykle: %s pkt, a średnia ligi to %s.' % ('bardziej punktowy' if su > srednia else 'mniej punktowy', n(su), n(srednia))))
+    if bh != ba: K.append((1.7, '%s gra dzień po dniu, a rywal jest po odpoczynku. Kurs zwykle już to uwzględnia.' % T[ba]))
+    for j, t in enumerate(T):
+        f, r = L['f'][j], L['r'][j]
+        if f and f[0] >= 8:
+            q = f[2] - f[3] - r[0] - r[1]
+            if abs(q) >= 5: K.append((abs(q) / 5, '%s: ostatnie %d meczów %s niż cały sezon, średnio %s pkt na mecz przy sile z sezonu %s.' % (t, f[0], 'wyraźnie lepsze' if q > 0 else 'wyraźnie gorsze', ('%+.1f' % (f[2] - f[3])).replace('.', ',').replace('-', '−'), ('%+.1f' % (r[0] + r[1])).replace('.', ',').replace('-', '−'))))
+        q = r[0] - L['r'][1 - j][1]
+        if q >= 4: K.append((q / 6, '%s: mocny atak trafia na słabą obronę. Razem to ok. %s pkt więcej od przeciętnej drużyny.' % (t, n(q))))
+        elif q <= -4: K.append((-q / 6, '%s: atak będzie miał trudno z tą obroną. Razem to ok. %s pkt mniej od przeciętnej drużyny.' % (t, n(-q))))
+    return [x for _, x in sorted(K, key=lambda z: -z[0])[:3]]
+
+
 def wpisz(sciezka, W):
     """Wstawia dokładne liczby jako pole lic na początku an (karta „Dokładne liczby” w analizie)"""
     s = open(sciezka, encoding='utf-8').read(); n = 0
@@ -155,7 +173,13 @@ def wpisz(sciezka, W):
         for rx in (r"\{d:'" + d + r"',time:'[\d:]+',(?:(?!\{d:'|an:\{).)*?h:" + q(h) + ',a:' + q(a) + r'(?:(?!\{d:\'|an:\{).)*?an:\{', r"b\('" + d + r"','[\d:]+'," + q(h) + ',' + q(a) + r"(?:(?!\bb\('|an:\{).)*?an:\{"):
             m = list(re.finditer(rx, s, re.S))
             if len(m) != 1: continue
-            e = m[0].end(); s = s[:e] + 'lic:' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) + ',' + re.sub(r'^lic:\{.*?\},(?=\s*[a-z]+:)', '', s[e:], count=1, flags=re.S); n += 1; break
+            e = m[0].end(); st = v.pop('_st', None)
+            if st:  # statystyki z tych samych liczb co karta (tylko do końca tego meczu)
+                k2 = s.find("{d:'", e); q2 = re.compile(r'\bst:\[\[.*?\]\]', re.S).search(s, e, k2 if k2 > 0 else len(s))
+                if q2:
+                    g0 = re.match(r'st:\[(\[[^\]]*\])', q2[0])[1]; st[0] = json.loads(g0) if '"' in g0 else st[0]  # gole zostają zgodne z ph/pd/pa
+                    s = s[:q2.start()] + 'st:' + json.dumps(st, ensure_ascii=False) + s[q2.end():]
+            s = s[:e] + 'lic:' + json.dumps(v, ensure_ascii=False, separators=(',', ':')) + ',' + re.sub(r'^lic:\{.*?\},(?=\s*[a-z]+:)', '', s[e:], count=1, flags=re.S); n += 1; break
     open(sciezka, 'w', encoding='utf-8').write(s); print('Wpisano dokładne liczby do', n, 'analiz')
 
 
@@ -180,6 +204,8 @@ def main():
             if an and _p:
                 ln, su = z_linii(mk, h, a) if mk else (None, None); o = lambda x: next((round((k - g[0]).total_seconds() / 86400) for g in reversed(G) if x in g[1:3]), None)
                 W['|'.join((d, h, a))] = {'l': ln, 'su': su, 'd': [bilans(G, H, k, 1), bilans(G, Y, k, 2)], 'f': [bilans(G, x, k, ile=10) for x in (H, Y)], 'r': [[round(M[q][x], 1) for q in 'AD'] for x in (H, Y)], 'o': [o(H), o(Y)], 'dane': now.strftime('%d.%m')}
+                R = [g for g in G if g[0] < k][-200:]; x = W['|'.join((d, h, a))]; x['kl'] = klucze_nba(x, h.strip(), a, bh, ba, sum(g[3] + g[4] for g in R) / len(R))
+                for z in x['kl']: print('      klucz:', z)
                 if ln is not None: print('      linia Superbetu: gospodarze %+.1f, suma %s' % (ln, su))
             for n, z in ((h, H), (a, Y)): print('      %s: atak %+.1f, obrona %+.1f; ostatnie: %s' % (n, M['A'][z], M['D'][z], forma(G, z)))
     F = [x for x in L if x[0] == 'f']

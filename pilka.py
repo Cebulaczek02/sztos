@@ -5,17 +5,30 @@ Dane: football-data.co.uk (wyniki, xG, strzały, rożne, kartki, faule i średni
 Co z czego, bo tak wypadło w sprawdzianie na rozegranych meczach (26.12.2026):
 - szanse 1/X/2 i gole: średnie kursy bez marży. Na 1505 meczach były lepsze od każdego modelu, a dokładanie modelu tylko je psuło;
 - rożne, celne strzały, kartki, faule: ocena drużyn połączona z siłą z kursów. Na 1651 meczach wyraźnie lepsze od średniej ligi;
+- od 28.12.2026 rożne biorą też pod uwagę strzały, na które pozwala rywal, celne biorą też pod uwagę wszystkie strzały i spodziewane gole, a kartki faule, sędziego, derby i to, jak wyrównany jest mecz (WAGI);
 - xG i gole dają ocenę ataku i obrony do opisu w analizie.
 """
 import csv, io, json, math, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pogoda
+
 LIGI = {'E0': 'Premier League', 'SP1': 'La Liga', 'I1': 'Serie A', 'D1': 'Bundesliga', 'F1': 'Ligue 1'}
 URL = 'https://football-data.co.uk/'
 HL, K = 240, 8
 # (kolumny gosp./gość, waga oceny drużyn, wpływ siły z kursów, poprawka średniej, rozrzut na drużynę)
 STAT = {'Rzuty rożne': ('HC', 'AC', .5, .4, 1.0), 'Strzały celne': ('HST', 'AST', .5, .4, 1.03), 'Faule': ('HF', 'AF', 1, 0, .98), 'Kartki': ('HY', 'AY', .5, -.1, .99)}
+# Wagi z regresji Poissona na 13 202 meczach pięciu lig (2019-2026, 28.12.2026). Uczone na starszych sezonach i sprawdzone na sezonach 2023-25 oraz 2025-27: lepsze od starych wag w obu
+# (celne ok. 7 i 2,4 odchylenia, kartki 4,2 i 6, faule 4,8 i 3,4). Rożne: liczą się też strzały, na które pozwala rywal; na liniach pięciu sezonów lepiej o 4 odchylenia dla drużyny i 2 dla sumy meczu. Zmęczenie, faza sezonu i pogoda nic nie dodawały.
+WAGI = {'Rzuty rożne': {'domc': -.08, 'A': .41, 'B': .37, 'sila': .18, 'strzB': .25, 'gole': .04},
+        'Strzały celne': {'1': .021, 'dom': -.094, 'A': .269, 'B': .148, 'sila': .206, 'strzA': .319, 'strzB': .429, 'gole': .23},
+        'Kartki': {'1': -.043, 'dom': .027, 'A': .514, 'B': .592, 'sila': -.066, 'fauA': .27, 'fauB': .296, 'rowny': .313, 'sedzia': .373, 'derby': .159},
+        'Faule': {'1': -.016, 'dom': .005, 'A': .962, 'B': .968, 'sila': -.013, 'rowny': .134, 'derby': .07, 'gole': -.039}}
+DERBY = {frozenset(x.split('/')) for x in ("Arsenal/Tottenham|Liverpool/Everton|Man City/Man United|Chelsea/Tottenham|Chelsea/Arsenal|Man United/Liverpool|Man United/Leeds|Crystal Palace/Brighton|Newcastle/Sunderland|Fulham/Chelsea|"
+         "Real Madrid/Ath Madrid|Real Madrid/Barcelona|Sevilla/Betis|Barcelona/Espanol|Ath Bilbao/Sociedad|Valencia/Levante|Valencia/Villarreal|Inter/Milan|Roma/Lazio|Juventus/Torino|Juventus/Inter|Genoa/Sampdoria|"
+         "Dortmund/Schalke 04|Dortmund/Bayern Munich|FC Koln/M'gladbach|Hertha/Union Berlin|Hamburg/Werder Bremen|Hamburg/St Pauli|Paris SG/Marseille|Lyon/St Etienne|Nice/Monaco|Lens/Lille|Lyon/Marseille").split('|')}
 P = lambda k, l: math.exp(-l) * l ** k / math.factorial(k)
 lg = lambda x: math.log(max(1e-9, x))
 
@@ -102,10 +115,24 @@ def sygnal(r):  # atak i obrona: 70% xG, 30% gole; gdy nie ma xG, same gole
     g, x = para(r, 'FTHG', 'FTAG'), para(r, 'HxG', 'AxG'); return tuple(.7 * b + .3 * a for a, b in zip(g, x)) if x else g
 
 
-def staty(Z, h, a, lam):
-    out = {}
+def sedzia(G, s):
+    """[mecze, średnio żółtych] sędziego; None, gdy nieznany"""
+    q = [sum(para(x, 'HY', 'AY')) for x in G if s and x.get('Referee') == s and para(x, 'HY', 'AY')]; return (len(q), sum(q)) if q else None
+
+
+def staty(Z, h, a, lam, w=None, sed=None):
+    """w: szanse 1/X/2, sed: wynik sedzia(). Bez w liczy starymi wagami."""
+    out = {}; L = math.log; q = lam or (1, 1); T = (h, a); mk = sum(Z['Kartki'][:2])
     for n, (_x, _y, u, e, s) in STAT.items():
-        mh, ma, A, B = Z[n]; b = (mh, ma); p = (mh * A.get(h, 1) * B.get(a, 1), ma * A.get(a, 1) * B.get(h, 1)); q = lam or (1, 1)
+        if w and lam and n in WAGI:
+            mu, A, B = Z[n][:2], *Z[n][2:]; st, fa = Z['Strzały'], Z['Faule']; o = []
+            for i in (0, 1):
+                t, r = T[i], T[1 - i]
+                c = {'1': 1, 'dom': i == 0, 'domc': .5 - i, 'A': L(A.get(t, 1)), 'B': L(B.get(r, 1)), 'sila': L(q[i] / q[1 - i]), 'gole': L(sum(q) / 2.7), 'strzA': L(st[2].get(t, 1)), 'strzB': L(st[3].get(r, 1)), 'fauA': L(fa[2].get(t, 1)), 'fauB': L(fa[3].get(r, 1)),
+                     'rowny': .35 - abs(w[0] - w[2]), 'sedzia': L((sed[1] + 15 * mk) / (sed[0] + 15) / mk) if sed else 0, 'derby': frozenset(T) in DERBY}
+                o.append(mu[i] * math.exp(sum(v * c[k] for k, v in WAGI[n].items())))
+            out[n] = o; continue
+        mh, ma, A, B = Z[n]; b = (mh, ma); p = (mh * A.get(h, 1) * B.get(a, 1), ma * A.get(a, 1) * B.get(h, 1))
         out[n] = [s * p[i] ** u * b[i] ** (1 - u) * (q[i] / q[1 - i]) ** (e / 2) for i in (0, 1)]
     return out
 
@@ -172,6 +199,36 @@ def liczby(g, H, Y, S, st, r, kiedy):
     return o
 
 
+def klucze(L, h, a, H, Y, w, lam, st, Z, G, derby, sed):
+    """Co rozstrzyga ten mecz: 2-3 rzeczy, którymi ten mecz najbardziej różni się od przeciętnego (tekst do karty w analizie)"""
+    K = []; n = lambda x, k=1: ('%.*f' % (k, x)).replace('.', ','); pr = lambda x: '%.0f%%' % (100 * x); T = (h, a); i = 0 if w[0] >= w[2] else 1; p = max(w[0], w[2]); g = sum(lam); lig = sum(Z['gra'][:2])
+    if p >= .6: K.append(((p - .5) * 6, 'Wyraźny faworyt: %s (%s szans na wygraną). Pytanie, jak szybko otworzy wynik, bo %s zapewne nastawi się na obronę.' % (T[i], pr(p), T[1 - i])))
+    elif abs(w[0] - w[2]) < .08: K.append((1 - abs(w[0] - w[2]) * 6, 'Bardzo wyrównany mecz: %s %s, %s %s, remis %s. W takich meczach jest zwykle więcej fauli i kartek.' % (h, pr(w[0]), a, pr(w[2]), pr(w[1]))))
+    if abs(g / 2.75 - 1) > .1: K.append((abs(g / 2.75 - 1) * 6, 'Kursy zapowiadają %s goli niż zwykle: średnio %s na mecz (typowo ok. 2,8).' % ('więcej' if g > 2.75 else 'mniej', n(g))))
+    for m, x in (('Kartki', 'żółtych kartek'), ('Rzuty rożne', 'rzutów rożnych'), ('Strzały celne', 'celnych strzałów')):
+        s, u = sum(st[m]), sum(Z[m][:2]); q = s / u - 1
+        if abs(q) > {'Kartki': .1, 'Rzuty rożne': .06, 'Strzały celne': .08}[m]:
+            pw = ''
+            if m == 'Kartki' and q > 0: pw = ' To derby, a w nich jest ok. 17% więcej kartek.' if derby else ' Sędzia %s pokazuje ich dużo.' % L['s'][0] if L.get('s') and L['s'][2] > L['s'][3] * 1.08 else ''
+            K.append((abs(q) * {'Kartki': 6, 'Rzuty rożne': 9, 'Strzały celne': 7}[m], 'Zapowiada się %s %s niż zwykle w tej lidze: ok. %s (średnia %s).%s' % ('więcej' if q > 0 else 'mniej', x, n(s), n(u), pw)))
+    for j, t in enumerate(T):
+        f = L['f'][j]
+        if f and f[4] is not None and f[0] >= 5:
+            q, v = f[2] - f[4], f[3] - f[5]
+            if abs(q) >= .5: K.append((abs(q) * 1.5, '%s: w ostatnich %d meczach %s gola na mecz przy sytuacjach wartych %s. %s' % (t, f[0], n(f[2]), n(f[4]), 'Taka skuteczność zwykle nie trwa długo.' if q > 0 else 'Gra jest lepsza, niż pokazują wyniki.')))
+            if abs(v) >= .6: K.append((abs(v) * 1.3, '%s: w ostatnich %d meczach %s straconego gola na mecz przy sytuacjach rywali wartych %s. %s' % (t, f[0], n(f[3]), n(f[5]), 'W obronie było sporo pecha.' if v > 0 else 'Tyle szczęścia w obronie zwykle nie trwa długo.')))
+    A, B = Z['Strzały'][2:]
+    for j, (x, y) in enumerate(((H, Y), (Y, H))):
+        q = A.get(x, 1) * B.get(y, 1)
+        if q >= 1.2: K.append(((q - 1) * 4, '%s: zapowiada się dużo strzałów, ok. %s, czyli o %.0f%% więcej niż przeciętna drużyna, bo rywal na wiele pozwala.' % (T[j], n(Z['Strzały'][j] * q, 0), 100 * (q - 1)) if B.get(y, 1) >= 1.08 else '%s: zapowiada się dużo strzałów, ok. %s, czyli o %.0f%% więcej niż przeciętna drużyna.' % (T[j], n(Z['Strzały'][j] * q, 0), 100 * (q - 1))))
+    o = L['o']
+    if None not in o and abs(o[0] - o[1]) >= 3 and min(o) <= 4: K.append((.9, 'Odpoczynek: %s gra po %d dniach przerwy, a %s po %d (liczone mecze ligowe).' % (h, o[0], a, o[1])))
+    P_ = L.get('pog')
+    if P_ and P_['d'] >= pogoda.WIATR: K.append((3, 'Bardzo silny wiatr: ok. %d km/h, w porywach %d km/h. W takich meczach padało mniej goli, niż zapowiadały kursy (2,7 zamiast 2,85).' % (P_['w'], P_['g'])))
+    elif P_ and P_['r'] >= 4: K.append((1, 'Mocny deszcz w czasie meczu (ok. %s mm). W takich meczach było trochę więcej kartek, a goli tyle samo.' % n(P_['r'])))
+    return [x for _, x in sorted(K, key=lambda z: -z[0])[:3]]
+
+
 def superbet(d, H, Y, T):
     """Kursy Superbetu z ostatniego sb_tasiemki.py, gdy football-data nie ma jeszcze średnich"""
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lamaki-kursy.json')
@@ -191,18 +248,22 @@ def raport(L, now, wynik=None):
         if not H or not Y: print('  brak danych (inne rozgrywki albo nieznana nazwa: dopisz ją do INNE w pilka.py):', l, h, '–', a); continue
         if k not in Z:
             z = lambda f_: ucz([(r['t'], r['HomeTeam'], r['AwayTeam'], f_(r)) for r in G[k]], teraz)
-            Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal))
+            Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal), Strzały=z(lambda r: para(r, 'HS', 'AS')))
         r = next((r for r in N if r['HomeTeam'] == H and r['AwayTeam'] == Y), None)
         if not r or not z_kursow(r): r = superbet(d, H, Y, T) or r
         q = z_kursow(r) if r else None
         gra = Z[k]['gra']; own = (gra[0] * gra[2][H] * gra[3][Y], gra[1] * gra[2][Y] * gra[3][H]); lam = q[2] if q else own; S = macierz(*lam); w, o25 = x12(S)
         if q: w, o25 = q[0], q[1]
-        st = staty(Z[k], H, Y, lam); fav = w.index(max(w)) if max(w) >= .5 else None  # przy wyraźnym faworycie wynik ma być zgodny z jego wygraną
+        sed = sedzia(G[k], r and r.get('Referee')); st = staty(Z[k], H, Y, lam, w, sed); fav = w.index(max(w)) if max(w) >= .5 else None  # przy wyraźnym faworycie wynik ma być zgodny z jego wygraną
         wyn = max((S[i][j], i, j) for i in range(6) for j in range(6) if fav is None or (i > j) - (i < j) == 1 - fav)[1:]
         print('  %s %s %s – %s: ph:%.0f,pd:%.0f,pa:%.0f, przewidywany wynik %d:%d%s' % (d[5:], t, h, a, w[0] * 100, w[1] * 100, w[2] * 100, *wyn, ' | w aplikacji %s' % '/'.join(map(str, an)) if an else ''))
         print('      źródło szans: %s; powyżej 2,5 gola %.0f%%; same wyniki i xG dałyby %.0f/%.0f/%.0f%s' % (('kursy Superbetu' if r.get('sb') else 'średnie kursy') + ' %.2f / %.2f / %.2f' % tuple(q[3]) if q else 'MODEL (brak kursów: szanse mniej pewne)', o25 * 100, *[x * 100 for x in x12(macierz(*own))[0]], '; sędzia ' + r['Referee'] if r and r.get('Referee') else ''))
         print('      st:[["Gole", %.2f, %.2f], %s]' % (*lam, ', '.join('["%s", %.1f, %.1f]' % (n, *v) for n, v in st.items())))
-        if wynik is not None: wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d'))
+        if wynik is not None:
+            x = wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d')); pg = pogoda.pogoda(H, d, t)
+            if pg: x['pog'] = pg; print('      pogoda: %d°C, deszcz %.1f mm, wiatr %d km/h, porywy %d, średni wiatr z doby %d' % tuple(pg[z] for z in 'trwgd'), '<<< SILNY WIATR' if pg['d'] >= pogoda.WIATR else '')
+            x['kl'] = klucze(x, h.strip(), a, H, Y, w, lam, st, Z[k], G[k], frozenset((H, Y)) in DERBY, sed); x['_st'] = [['Gole'] + [round(z, 2) for z in lam]] + [[n] + [round(z, 1) for z in v] for n, v in st.items()]
+            for z in x['kl']: print('      klucz:', z)
         for n, x in ((h, H), (a, Y)): print('      %s: tworzy x%.2f średniej ligi, pozwala rywalom na x%.2f; rożne x%.2f; ostatnie: %s' % (n, gra[2][x], gra[3][x], Z[k]['Rzuty rożne'][2][x], forma(G[k], x)))
 
 
@@ -215,10 +276,10 @@ def test(now, dni=100):
             q = z_kursow(r)
             if not q: continue
             if r['t'] != d0:
-                d0 = r['t']; H = [x for x in g[:i] if x['t'] < d0]; z = lambda f_: ucz([(x['t'], x['HomeTeam'], x['AwayTeam'], f_(x)) for x in H], d0); M = z(sygnal); Z = {k: z(lambda x, v=v: para(x, v[0], v[1])) for k, v in STAT.items()}
+                d0 = r['t']; H = [x for x in g[:i] if x['t'] < d0]; z = lambda f_: ucz([(x['t'], x['HomeTeam'], x['AwayTeam'], f_(x)) for x in H], d0); M = z(sygnal); Z = {k: z(lambda x, v=v: para(x, v[0], v[1])) for k, v in STAT.items()}; Z['Strzały'] = z(lambda x: para(x, 'HS', 'AS'))
             h, a = r['HomeTeam'], r['AwayTeam']; w = x12(macierz(M[0] * M[2].get(h, .85) * M[3].get(a, 1.15), M[1] * M[2].get(a, .85) * M[3].get(h, 1.15)))[0]; y = para(r, 'FTHG', 'FTAG'); k = 0 if y[0] > y[1] else 1 if y[0] == y[1] else 2
             n += 1; e[0] -= lg(q[0][k]); e[1] -= lg(w[k]); e[2] += q[0][k] == max(q[0])
-            for m, v in staty(Z, h, a, q[2]).items():
+            for m, v in staty(Z, h, a, q[2], q[0], sedzia(H, r.get('Referee'))).items():
                 p = para(r, *STAT[m][:2])
                 if p:
                     for j in (0, 1): s[m][0] += abs(p[j] - v[j]) / 2; s[m][1] += abs(p[j] - Z[m][j]) / 2
