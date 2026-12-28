@@ -4,9 +4,10 @@
   python3 -I lamaki.py ../index.html           # rozlicz zapisane
   python3 -I lamaki.py ../index.html --nowe    # rozlicz i dołóż nowe, jeśli jest okazja (po sb_tasiemki.py, które zapisuje ../lamaki-kursy.json)
 
-Szansa: gole z kursów rozłożone na połowy (45% / 55%), uśrednione z częstością z 2496 meczów pięciu lig (2,5% na każdą stronę).
-Na tych meczach model osobno był za ostrożny (np. 1,4% zamiast 2,3%), a słabsi, którzy wygrywają rzadziej niż w 15% meczów, odwracali wynik w ok. 0,9%, więc ich pomijamy.
-Dodajemy tylko, gdy szansa razy kurs wynosi co najmniej 1,15 i nie więcej niż 3 naraz. Nie wchodzą do balansu, kuponów ani tasiemek.
+Mecze: wszystkie ligi świata, które ma Superbet (polecenie właściciela z 28.12.2026), bez polskich (odsiewa je sb_tasiemki.py). Liczą się tylko statystyka i szansa.
+Szansa: gole z kursów rozłożone na połowy (45% / 55%), razy 1,2. Test na 49 818 meczach z 22 lig (też 2.-5. liga angielska, szkockie 1.-4., drugie ligi):
+sam model dawał 2,00% na stronę, a było 2,45%. Stosunek 1,1-1,4 wychodził podobnie w prawie każdej lidze, przy każdej sile drużyn i liczbie goli.
+Dodajemy tylko, gdy szansa razy kurs wynosi co najmniej 1,05 i nie więcej niż ILE naraz. Nie wchodzą do balansu, kuponów ani tasiemek.
 Blok w aplikacji: /*LAM*/const LAM=[{id,kiedy,d,time,l,h,a,typ,o,p,x,ht,ft,r}];/*LAMEND*/
 """
 import importlib.util, json, math, os, re, sys, urllib.parse
@@ -23,8 +24,7 @@ def modul(n):
 pilka, sb = modul('pilka'), modul('sb_tasiemki')
 PL = ZoneInfo('Europe/Warsaw')
 RX = re.compile(r'/\*LAM\*/const LAM=(\[.*?\]);/\*LAMEND\*/', re.S)
-LIGI = re.compile(r'^(Anglia - (Premier League|Championship)|Hiszpania - (LaLiga|La Liga)|Włochy - Serie A|Niemcy - (Bundesliga|2\. Bundesliga)|Francja - Ligue 1|Portugalia - Primeira Liga|Holandia - Eredivisie|Belgia - Pro League|Szkocja - Premiership)$')
-ILE, MIN_W, MIN_S = 3, 1.15, .18
+ILE, MIN_W, MIN_S, KOR = 6, 1.05, .10, 1.2
 P = pilka.P
 
 
@@ -39,11 +39,11 @@ def kandydaci(now):
     out = []
     for d, t, l, h, a, k in json.load(open(os.path.join(HERE, '..', 'lamaki-kursy.json'), encoding='utf-8')):
         m = {n: o for n, _, o in k['Mecz']}; g = {n.split()[0]: o for n, x, o in k['Liczba goli'] if x == '2.5'}
-        if not LIGI.match(l) or len(m) != 3 or len(g) != 2 or datetime.strptime(d + t, '%Y-%m-%d%H:%M').replace(tzinfo=PL) < now + timedelta(hours=1):
+        if len(m) != 3 or len(g) != 2 or datetime.strptime(d + t, '%Y-%m-%d%H:%M').replace(tzinfo=PL) < now + timedelta(hours=1):
             continue
         w, _u, lam, _o = pilka.z_kursow({'AvgH': m['1'], 'AvgD': m['X'], 'AvgA': m['2'], 'Avg>2.5': g['powyżej'], 'Avg<2.5': g['poniżej']})
         for typ, p, wy in zip(('1/2', '2/1'), odwroc(*lam), (w[2], w[0])):
-            o = next((x[2] for x in k['1. połowa/mecz'] if x[0] == typ), None); p = (p + .025) / 2
+            o = next((x[2] for x in k['1. połowa/mecz'] if x[0] == typ), None); p *= KOR
             if o and wy >= MIN_S and p * o >= MIN_W:
                 out.append((p * o, {'id': '|'.join((d, h, a, typ)), 'kiedy': now.strftime('%d.%m, %H:%M'), 'd': d, 'time': t, 'l': l, 'h': h, 'a': a, 'typ': typ, 'o': o, 'p': round(p, 4), 'x': [m['1'], m['X'], m['2']]}))
     return sorted(out, key=lambda x: -x[0])

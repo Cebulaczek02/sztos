@@ -207,7 +207,7 @@ Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `
 
 - `sb_tasiemki.py` po pobraniu kursów uruchamia `linie.py`: wpisuje do każdej analizy `lm` (prawdziwe rynki Superbetu). Nie edytuj `lm` ręcznie. **Dlatego po napisaniu nowych analiz uruchom `sb_tasiemki.py` jeszcze raz, a dopiero potem `tasiemki.py --nowa` i `saldo.py`.** Mecz bez `lm` nie wchodzi do kuponów. Czytaj linie „UWAGA” w wyniku.
 - `strzelcy.py`: celne strzały piłkarzy (ESPN, składy z całego sezonu, pamięć w `../strzelcy.json`). Typ „1+ celny strzał” wchodzi tylko, gdy piłkarz zaczyna mecze od 1. minuty, nie ma go w `inj` i nasze liczby nie są gorsze od kursu. Kto nie zagrał, liczy się jako zwrot. Przed meczem sprawdź skład.
-- `lamaki.py` (zakładka Łamaki): przy każdej aktualizacji uruchom `python3 -I lamaki.py ../index.html --nowe` po `sb_tasiemki.py`. Rozlicza i dokłada łamak tylko przy dobrej okazji. Nie dodawaj ich na siłę ani do balansu.
+- `lamaki.py` (zakładka Łamaki): przy każdej aktualizacji uruchom `python3 -I lamaki.py ../index.html --nowe` po `sb_tasiemki.py`. Rozlicza i dokłada łamak tylko przy dobrej okazji. Nie dodawaj ich na siłę ani do balansu. Od 28.12 bierze pod uwagę wszystkie ligi świata z oferty (bez polskich); wzór i test na 49 818 meczach są w opisie skryptu. W małych ligach Superbet daje na łamaki wyraźnie gorsze kursy (szansa razy kurs zwykle ok. 0,74, w dużych ok. 0,98), więc rzadko się łapią.
 
 ## Tasiemki (zakładka Bonus)
 
