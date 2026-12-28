@@ -7,7 +7,7 @@ Odrzucaj tylko typ na celne, gole albo wynik i tylko wtedy, gdy braki działają
 import html, json, os, re, time, urllib.request
 T = os.path.dirname(os.path.abspath(__file__)); K = os.path.join(T, '..', 'kursy'); B = 'https://www.sportsmole.co.uk'
 g = lambda u: urllib.request.urlopen(urllib.request.Request(B + u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read().decode('utf-8', 'replace')
-INNE = {'Sporting Lizbona': 'sporting lisbon', 'Manchester United': 'man utd', 'Manchester City': 'man city', 'Sheffield United': 'sheff utd', 'Sheffield Wednesday': 'sheff weds', 'Tottenham': 'spurs', 'Nottingham Forest': 'nottm forest', 'Dundee United': 'dundee utd', 'Wolverhampton': 'wolves', 'CD Nacional': 'nacional'}
+INNE = {'Queens Park Rangers': 'qpr', 'Milton Keynes Dons': 'mk dons', 'Sporting Lizbona': 'sporting lisbon', 'Manchester United': 'man utd', 'Manchester City': 'man city', 'Sheffield United': 'sheff utd', 'Sheffield Wednesday': 'sheff weds', 'Tottenham': 'spurs', 'Nottingham Forest': 'nottm forest', 'Dundee United': 'dundee utd', 'Wolverhampton': 'wolves', 'CD Nacional': 'nacional'}
 slowa = lambda x: {w for w in re.findall(r'[a-z]+', INNE.get(x, x).lower()) if w not in ('fc', 'city', 'town', 'united', 'cd', 'st', 'wanderers', 'albion', 'athletic')} or set(re.findall(r'[a-z]+', x.lower()))
 
 

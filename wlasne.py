@@ -16,7 +16,7 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
 - czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
-- kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ (dayOff w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
+- kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
 import contextlib, importlib.util, io, json, math, os, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
