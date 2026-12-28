@@ -6,15 +6,15 @@
 Tryb ON to dotychczasowe analizy i kupony (blok /*BET*/), tego skryptu nie dotyczą. Tu wszystko trafia do bloku /*WLA*/ wewnątrz części /*ADM*/:
 A = analizy (zamrożone, gdy mecz się zacznie), B = kupony dnia (zamrożone w chwili ułożenia, jak w saldo.py).
 
-Metoda:
-- piłka: gole z własnej oceny (wlasna() w pilka.py), rożne, celne i kartki z naszych prognoz policzonych na własnych golach; bez kursów i bez typów na zawodników;
-- NBA: siła drużyn z sezonu, parkiet, mecz dzień po dniu i kontuzje (braki.py); rozrzut 14,1 pkt różnicy i 17,4 pkt sumy (druzyny.py --test);
-- kurs służy do dwóch rzeczy: jest ceną i hamulcem. Typ, któremu dajemy dużo więcej niż bukmacher, odpada (wynik, gole i NBA ponad 10%, rożne, celne i kartki ponad 25%), bo na 6111 takich przypadkach
-  z lat 2022-2026 wchodziło ich mniej, niż mówiły kursy (24% zamiast 26% i 15% zamiast 17%);
-- kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu jeden typ, a gdy meczów brakuje, dwa.
+Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz ty”): najdokładniejsza znana szansa, a potem ostry wybór:
+- wygrana i gole: szansa z kursów bez marży, bo w testach była dokładniejsza niż własna (7826 meczów); własna ocena jest hamulcem: gdy daje dużo więcej niż kurs (ponad 10%), typ odpada;
+- rożne, celne i kartki drużyn: średnia własnej prognozy i kursu; odpada, gdy własna jest ponad 25% wyższa. Bez typów na zawodników;
+- NBA: szansa z kursów Superbetu przesunięta o różnicę między linią DraftKings (ESPN) a linią Superbetu; hamulcem jest własna ocena z kontuzjami (braki.py);
+- kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
+- kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5).
 """
-import contextlib, importlib.util, io, json, math, os, re, sys
-from datetime import datetime
+import contextlib, importlib.util, io, json, math, os, re, sys, urllib.request
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__)); PL = ZoneInfo('Europe/Warsaw'); RX = re.compile(r'/\*WLA\*/const WLA=(.*?);/\*WLAEND\*/', re.S); SR, SS = 14.1, 17.4
@@ -68,50 +68,54 @@ def szansa_b(t, h, a, rz, su):
         if m: return phi((q + num(m[1]) + .5) / SR)
 
 
-def rynki(m, f):
-    """[[rodzaj, [[typ, kurs, własna szansa], ...]], ...] z prawdziwych linii Superbetu"""
+def rynki(m, f, g=None):
+    """[[rodzaj, [[typ, kurs, szansa], ...]], ...] z prawdziwych linii Superbetu; f: własna szansa, g: poprawka szansy z kursu"""
     out = []
     for n, O in m['lm']:
         L = []
         for t, o, p in O:
             q = f(t)
-            if q is None or not .2 <= q <= .96 or o < 1.05: continue
-            if q > p * (1.25 if re.search(r'rożnych|kartek|celnych', t) else 1.1): continue
-            L.append([t, o, round(q, 3)])
+            if q is None or o < 1.05: continue
+            st = re.search(r'rożnych|kartek|celnych', t)
+            if q > p * (1.25 if st else 1.1): continue
+            z = (p + q) / 2 if st else p + (g(t) if g else 0)
+            if .2 <= z <= .96: L.append([t, o, round(z, 3)])
         if L: out.append([n, sorted(L, key=lambda x: -x[2])])
     return out
 
 
-def najlepszy(mk):
-    L = [x for _, O in mk for x in O if x[2] >= .55]; return max(L, key=lambda x: x[1] * x[2]) if L else None
+def wybor(mk):
+    L = [x for _, O in mk for x in O if x[2] >= .5]; b = max(L, key=lambda x: x[1] * x[2]) if L else None; pr = lambda x: '%.0f%%' % (100 * x)
+    if b and b[1] * b[2] >= 1: return 'Mój wybór: „%s”, szansa %s przy kursie %s. Ze 100 zł wraca średnio ok. %.0f zł%s.' % (b[0], pr(b[2]), pl(b[1], 2), 100 * b[1] * b[2], ', więc według moich liczb kurs jest wyższy, niż powinien' if b[1] * b[2] >= 1.015 else ', czyli kurs jest mniej więcej uczciwy')
+    return 'W tym meczu nie widzę typu, który by się opłacał: kursy są niższe, niż powinny być przy tych szansach.' + (' Najbliżej jest „%s”, szansa %s przy kursie %s.' % (b[0], pr(b[2]), pl(b[1], 2)) if b else '')
 
 
 def tekst_f(m, W, mk):
-    h, a = m['h'].strip(), m['a']; w = W['w']; pr = lambda x: '%.0f%%' % (100 * x); st = W['st']
-    zm = lambda x: 'o %.0f%% %s niż średnia ligi' % (abs(x - 1) * 100, 'więcej' if x > 1 else 'mniej') if abs(x - 1) >= .03 else 'tyle co średnia ligi'
-    T = ['Moja ocena bez kursów: %s %s, remis %s, %s %s. Spodziewam się ok. %s gola gospodarzy i %s gola gości.' % (h, pr(w[0]), pr(w[1]), a, pr(w[2]), pl(W['lam'][0]), pl(W['lam'][1]))]
-    T.append(' '.join('%s: gole %s, strzały %s, a rywale mają strzałów %s.' % (n, zm(r[0]), zm(r[2]), zm(r[3])) for n, r in zip((h, a), W['r'])))
-    T.append('Przewiduję ok. %s rzutów rożnych, %s celnych strzałów i %s żółtych kartek.' % tuple(pl(sum(st[k])) for k in ('Rzuty rożne', 'Strzały celne', 'Kartki')))
-    b = najlepszy(mk)
-    if b: T.append('Najlepszy typ według moich liczb: „%s”, daję %s przy kursie %s.' % (b[0], pr(b[2]), pl(b[1], 2)))
-    T.append('Ryzyko: te liczby nie znają kontuzji ani składów, więc przed meczem sprawdź, kto nie gra.')
-    return T
+    st = W['st']; return [wybor(mk), 'Moje prognozy na ten mecz: ok. %s rzutów rożnych, %s celnych strzałów i %s żółtych kartek.' % tuple(pl(sum(st[k])) for k in ('Rzuty rożne', 'Strzały celne', 'Kartki'))] + m['text']
 
 
-def tekst_b(m, rz, su, R, bh, ba, mk, sila):
-    h, a = m['h'], m['a']; T = ['Moja ocena bez kursów: %s %.0f%%, %s %.0f%%. Przewiduję różnicę ok. %s pkt dla %s i ok. %s pkt w meczu.' % (h, 100 * phi(rz / SR), a, 100 * phi(-rz / SR), pl(abs(rz)), h if rz > 0 else a, pl(su, 0))]
-    z = lambda x: ('+' if x > 0 else '−' if x < 0 else '') + pl(abs(x)); T.append(' '.join('%s: atak %s pkt, obrona %s pkt względem średniej ligi.' % (n, z(x[0]), z(x[1])) for n, x in zip((h, a), sila)))
-    if R:
-        o = ['%s: nie gra %s, odejmuję ok. %s pkt.' % (n, ', '.join(x[2][:4]), pl(x[0] + x[1] / 2)) for n, x in zip((h, a), R) if x[2] and x[0] + x[1] / 2 >= .3]; T.append('Kontuzje są w tej ocenie. ' + (' '.join(o) or 'Nie ma braków, które mocno zmieniają siłę drużyn.'))
-    else: T.append('Raportu kontuzji na ten mecz jeszcze nie ma, więc ocena ich nie zna.')
-    for n, b in ((h, bh), (a, ba)):
-        if b: T.append('%s gra dzień po dniu, za co odejmuję 1 pkt.' % n)
-    b = najlepszy(mk)
-    if b: T.append('Najlepszy typ według moich liczb: „%s”, daję %.0f%% przy kursie %s.' % (b[0], 100 * b[2], pl(b[1], 2)))
-    return T
+def tekst_b(m, rz, su, R, dk, sb, mk):
+    h, a = m['h'], m['a']; T = [wybor(mk), 'Moja ocena bez kursów: różnica ok. %s pkt dla %s i ok. %s pkt w meczu%s.' % (pl(abs(rz)), h if rz > 0 else a, pl(su, 0), ', z kontuzjami' if R else '; raportu kontuzji jeszcze nie ma')]
+    if dk: T.append('Porównanie bukmacherów: DraftKings daje %s przewagę %s pkt i sumę %s, Superbet ok. %s i %s. Większa różnica między nimi to szansa na dobry kurs.' % (h if dk[0] > 0 else a, pl(abs(dk[0])), pl(dk[1]), pl(sb[0] if dk[0] > 0 else -sb[0]), pl(sb[1])))
+    return T + m['text']
 
 
-MECZE = """;print('@@'+JSON.stringify([...M,...BK].filter(m=>m.an&&m.lm&&kick(m)>NOWT()).map(m=>({sp:m.sp||'f',d:m.d,time:m.time,l:m.l,h:m.h,a:m.a,lm:m.lm,lic:m.lic,ku:m.sp==='b'?[m.ph,100-m.ph]:[m.ph,m.pd,m.pa]}))))"""
+def linia_sb(m):
+    """Różnica i suma punktów, jakie wynikają z szans Superbetu"""
+    O = [(t, p) for _, L in m['lm'] for t, o, p in L if .2 < p < .8]; best = lambda V, f: min(V, key=lambda v: sum((szansa_b(t, m['h'], m['a'], *f(v)) - p) ** 2 for t, p in O if (szansa_b(t, m['h'], m['a'], 0, 0) is not None) and ('pkt w meczu' in t) == (f(v)[1] > 0)))
+    return best([x / 4 for x in range(-100, 101)], lambda v: (v, 0)), best([x / 2 for x in range(340, 540)], lambda v: (0, v))
+
+
+def draftkings(dni):
+    out = {}
+    for d in dni:
+        for e in json.load(urllib.request.urlopen('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=' + d, timeout=25))['events']:
+            c = e['competitions'][0]; o = next((x for x in c.get('odds') or [] if x and x.get('spread') is not None and x.get('overUnder')), None); T = {x['homeAway']: x['team']['displayName'] for x in c['competitors']}
+            if o: out[T['home'], T['away'], e['date'][:13]] = (-o['spread'], o['overUnder'])
+    return out
+
+
+MECZE = """;print('@@'+JSON.stringify([...M,...BK].filter(m=>m.an&&m.lm&&kick(m)>NOWT()).map(m=>({sp:m.sp||'f',d:m.d,time:m.time,l:m.l,h:m.h,a:m.a,lm:m.lm,lic:m.lic,text:m.text}))))"""
 KUPONY = """;{const N=NOWT(),S=bal(),has=new Set(BETS.map(b=>b.id)),out=[],days={};let free=S.B-S.play;for(const m of [...M,...BK])if(m.an&&m.mk){const k=(m.sp||'f')+'|'+m.d;(days[k]=days[k]||[]).push(m)}
 for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*.9)continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
 out.push({id,typ:'d',sp,d,k,st,mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,1])})}}
@@ -128,20 +132,24 @@ def main():
         for m in F:
             w = P.get(k(m), {}).get('_w')
             if not w: print('  bez własnej oceny (brak danych):', m['h'], '–', m['a']); continue
-            mk = rynki(m, lambda t: szansa_f(t, m['h'].strip(), m['a'], w)); q = [round(100 * x) for x in w['w']]; q[1] = 100 - q[0] - q[2]
-            W['A'][k(m)] = {'ph': q[0], 'pd': q[1], 'pa': q[2], 'ku': m['ku'], 's': w['s'], 'st': [['Gole'] + [round(z, 2) for z in w['lam']]] + [[n] + [round(z, 1) for z in v] for n, v in w['st'].items()], 'lic': w['lic'], 'mk': mk, 'text': tekst_f(m, w, mk), 'psrc': 'moja ocena bez kursów: gole, strzały, rożne i odpoczynek z dwóch sezonów'}
+            mk = rynki(m, lambda t: szansa_f(t, m['h'].strip(), m['a'], w))
+            W['A'][k(m)] = {'mk': mk, 'text': tekst_f(m, w, mk)}
     if N:
         dr = modul('druzyny'); G = dr.mecze('basketball/nba', dr.miesiace(6, now)); Q = dr.ucz_nba(G, now, **dr.NBA); T = list(Q['A'])
         try:
             with contextlib.redirect_stdout(cicho): B = modul('braki').main(zapis=False)
         except Exception as e: B = {}; print('  kontuzje niedostępne:', type(e).__name__)
+        try: DK = draftkings(sorted({(datetime.strptime(m['d'], '%Y-%m-%d') - timedelta(days=z)).strftime('%Y%m%d') for m in N for z in (0, 1)}))
+        except Exception as e: DK = {}; print('  DraftKings niedostępny:', type(e).__name__)
         for m in N:
             H, Y = dr.nazwa(m['h'], T), dr.nazwa(m['a'], T)
             if not H or not Y: continue
             c = datetime.strptime(m['d'] + m['time'], '%Y-%m-%d%H:%M').replace(tzinfo=PL); bh, ba = dr.wczoraj(G, H, c), dr.wczoraj(G, Y, c); a, b, _ = dr.licz_nba(Q, H, Y, bh, ba); R = B.get((H, Y))
             if R: a -= R[0][0] + R[0][1] / 2; b -= R[1][0] + R[1][1] / 2
-            rz, su = a - b, a + b; mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su)); q = round(100 * phi(rz / SR)); l = dict(m['lic'] or {}); l['wl'] = [q, 100 - q]
-            W['A'][k(m)] = {'ph': q, 'ku': m['ku'], 's': [round(a), round(b)], 'lic': l, 'mk': mk, 'text': tekst_b(m, rz, su, R, bh, ba, mk, [(Q['A'][t], Q['D'][t]) for t in (H, Y)]), 'psrc': 'moja ocena bez kursów: siła drużyn z sezonu, parkiet, zmęczenie' + (' i kontuzje' if R else '')}
+            rz, su = a - b, a + b; sb = linia_sb(m); dk = DK.get((H, Y, c.astimezone(timezone.utc).strftime('%Y-%m-%dT%H'))); q = round(100 * phi(rz / SR)); l = dict(m['lic'] or {}); l['wl'] = [q, 100 - q]
+            if not dk: print('  bez linii DraftKings:', m['h'], '–', m['a'])
+            mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), (lambda t: szansa_b(t, m['h'], m['a'], *dk) - szansa_b(t, m['h'], m['a'], *sb)) if dk else None)
+            W['A'][k(m)] = {'lic': l, 'mk': mk, 'text': tekst_b(m, rz, su, R, dk, sb, mk), 'wlk': 1 if R else 0}; print('  %s – %s: DraftKings %s, Superbet %s, własna %.1f/%.0f' % (m['h'], m['a'], dk, sb, rz, su))
     zap = lambda: RX.sub(lambda _: '/*WLA*/const WLA=%s;/*WLAEND*/' % json.dumps(W, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('*/', '* /'), s, count=1)
     s = zap(); r = tas.run_js(off(s), now, KUPONY)
     for b in r['out']:
