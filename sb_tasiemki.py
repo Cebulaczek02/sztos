@@ -6,18 +6,19 @@ Wstawia do app.html (miedzy /*TX*/ a /*TXEND*/) mecze pilki noznej i koszykowki 
 (czas polski), z kursami Superbetu i szansami z kursow po usunieciu marzy bukmachera.
 Pomija ligi polskie, e-sport i wirtualne.
 """
-import importlib.util, json, os, re, sys, time, urllib.request
+import gzip, importlib.util, json, os, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 API = 'https://production-superbet-offer-pl.freetls.fastly.net/v2/pl-PL/'
-UA = {'User-Agent': 'Mozilla/5.0'}
+UA = {'User-Agent': 'Mozilla/5.0', 'Accept-Encoding': 'gzip'}  # bez kompresji oferta jest 10 razy większa
 
 
 def get(path):
     for _ in range(3):
         try:
-            return json.load(urllib.request.urlopen(urllib.request.Request(API + path, headers=UA), timeout=30))
+            b = urllib.request.urlopen(urllib.request.Request(API + path, headers=UA), timeout=30).read()
+            return json.loads(gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b)
         except Exception:
             time.sleep(1)
     return None
