@@ -32,14 +32,14 @@ def ta_sama(x, y, nba):
     return x == y or set(x.split()) <= set(y.split()) or set(y.split()) <= set(x.split())
 
 
-def pary(od, lab):
+def pary(od, lab, shin=False):
     by, r = {}, []
     for o in od:
         by.setdefault(o.get('specialBetValue'), {})[o['name'].split()[0]] = o
     for k, v in by.items():
         if set(v) == {'powyżej', 'poniżej'} and re.fullmatch(r'[\d.]+', k or ''):
-            s = sum(1 / o['price'] for o in v.values())
-            r += [[lab(n == 'powyżej', P(k)), o['price'], 1 / o['price'] / s] for n, o in v.items()]
+            q = [1 / o['price'] for o in v.values()]; q = modul('sb_tasiemki').bez_marzy([o['price'] for o in v.values()]) if shin else [x / sum(q) for x in q]
+            r += [[lab(n == 'powyżej', P(k)), o['price'], x] for (n, o), x in zip(v.items(), q)]
     return r
 
 
@@ -50,12 +50,12 @@ def pilka(d, h, a, gracze):
     g = lambda n: [o for o in od if o['marketName'] == n]
     W, m = [], g('Mecz')
     if len(m) == 3:
-        s = sum(1 / o['price'] for o in m); p = {o['name']: 1 / o['price'] / s for o in m}
+        p = dict(zip([o['name'] for o in m], modul('sb_tasiemki').bez_marzy([o['price'] for o in m])))
         W = [['Wygrana ' + (h if n == '1' else a), o['price'], p[n]] for o in m for n in [o['name']] if n in '12']
         N = {'1X': (h + ' nie przegra (1X)', '1X'), 'X2': (a + ' nie przegra (X2)', 'X2'), '12': ('Ktoś wygra (12)', '12')}
         W += [[N[o['name']][0], o['price'], sum(p.get(c, 0) for c in N[o['name']][1])] for o in g('Podwójna szansa') if o['name'] in N]
     ud = lambda u: 'Powyżej ' if u else 'Poniżej '
-    Gl = pary(g('Liczba goli'), lambda u, k: ud(u) + k + ' gola')
+    Gl = pary(g('Liczba goli'), lambda u, k: ud(u) + k + ' gola', True)
     for t, x in ((H, h), (A, a)):
         Gl += [z for z in pary(g(t + ' - liczba goli'), lambda u, k: {'0,5': x + (' strzeli gola' if u else ' nie strzeli gola'), '1,5': x + (' strzeli 2+ gole' if u else ' strzeli najwyżej 1 gola')}.get(k)) if z[0]]
     b = g('Obie drużyny strzelą')

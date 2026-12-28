@@ -165,6 +165,13 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 - Pisz precyzyjnie: każde zdanie oceny ma liczbę albo nazwisko, każda kontuzja ma wagę (ile meczów zaczynał, ile goli lub punktów daje). Na ok. godzinę przed meczem zamień przewidywany skład na oficjalny.
 - W poniedziałki uruchom `druzyny.py --test`. Jeśli kursy przestaną być lepsze od modelu albo statystyki przestaną bić średnią ligi, zapisz to we „Wnioskach”.
 
+- **Marża (28.12.2026):** szanse z kursów liczy metoda Shina (`bez_marzy` w `pilka.py` i `sb_tasiemki.py`). Na 25 984 meczach z 13 sezonów była dokładniejsza od zwykłego podziału marży dla wyniku (4 odchylenia) i goli (2,4); poprawa jest mała. Zwykły podział zaniżał szanse wyraźnych faworytów o 1–2 pkt proc. Rożne, kartki, celne strzały i linie NBA poza zwycięzcą: zwykły podział, bo nie ma na czym tego sprawdzić.
+- **Rozrzut NBA (28.12.2026):** na 4158 meczach z lat 2023–2026 wyniki odbiegały od linii bukmacherów o 13,7 pkt (różnica) i 17,8 pkt (suma). Wcześniejsze 12,6 zawyżało szanse typów „przegra najwyżej…”. Granie dzień po dniu, wysokie linie i duzi faworyci: linia już to uwzględnia, nie poprawiaj jej z tego powodu.
+
+## Tenis (próba poza aplikacją)
+
+Przy każdej aktualizacji uruchom `python3 tenis.py` (bez `-I`, potrzebuje openpyxl). Zapisuje typy w `../tenis/typy.json` i rozlicza je z wyników Superbetu. Typ: faworyt z szansą od 75%, któremu Elo daje co najmniej 70%, tylko duże turnieje. Na meczach z lat 2024–2026 z każdych 100 zł wracało 96–100 zł, a własne Elo było wyraźnie gorsze od kursów (typy „kurs za wysoki według Elo” traciły ok. 8%). Tenisa nie dodawaj do aplikacji ani do balansu, dopóki nie będzie ok. 100 rozliczonych typów i polecenia właściciela.
+
 ## Wnioski z rozliczeń
 
 Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `nauka.py`, który porównuje zakładane szanse z wynikami i zapisuje poprawki w bloku `/*NAU*/` (od następnego dnia; bloku nie edytuj ręcznie). Przeczytaj jego raport i:

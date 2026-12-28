@@ -38,6 +38,16 @@ def P(x):
     return str(x).replace('.', ',')
 
 
+def bez_marzy(o):
+    """Kursy -> szanse bez marży (Shin). Na 25 984 meczach dokładniejsze dla wyniku i goli, a na 4158 meczach dla zwycięzcy NBA; reszta rynków: zwykły podział."""
+    q = [1 / x for x in o]; s = sum(q); lo, hi = 0., .3; g = lambda z: [((z * z + 4 * (1 - z) * x * x / s) ** .5 - z) / (2 * (1 - z)) for x in q]
+    for _ in range(40):
+        z = (lo + hi) / 2
+        if sum(g(z)) > 1: lo = z
+        else: hi = z
+    q = g(z); s = sum(q); return [x / s for x in q]
+
+
 def build(ev, cat, tour):
     h, a = ev['matchName'].split('·')[:2]
     od = [o for o in ev.get('odds', []) if o.get('status') == 'active' and ';' not in o['marketName']]
@@ -55,7 +65,7 @@ def build(ev, cat, tour):
         if o:
             mk.append([f, [[x[0], x[1], round(x[2], 3)] for x in o]])
 
-    def pairs(lst, lab):
+    def pairs(lst, lab, shin=False):
         by = {}
         for o in lst:
             by.setdefault(o.get('specialBetValue'), []).append(o)
@@ -63,22 +73,21 @@ def build(ev, cat, tour):
         for k, v in by.items():
             if len(v) != 2:
                 continue
-            s = sum(1 / o['price'] for o in v)
-            for o in v:
+            q = [1 / o['price'] for o in v]; q = bez_marzy([o['price'] for o in v]) if shin else [x / sum(q) for x in q]
+            for o, x in zip(v, q):
                 l = lab(o, k)
                 if l:
-                    r.append([l, o['price'], (1 / o['price']) / s])
+                    r.append([l, o['price'], x])
         return r
 
     if ev['sportId'] == 5:
         m = g('Mecz')
         if len(m) == 3:
-            s = sum(1 / o['price'] for o in m)
-            p = {o['name']: (1 / o['price']) / s for o in m}
+            p = dict(zip([o['name'] for o in m], bez_marzy([o['price'] for o in m])))
             add('Wynik', [['Wygrana ' + h if o['name'] == '1' else 'Wygrana ' + a if o['name'] == '2' else 'Remis', o['price'], p[o['name']]] for o in m])
             nm = {'1X': (h + ' nie przegra (1X)', p.get('1', 0) + p.get('X', 0)), 'X2': (a + ' nie przegra (X2)', p.get('2', 0) + p.get('X', 0)), '12': ('Ktoś wygra (12)', p.get('1', 0) + p.get('2', 0))}
             add('Podwójna szansa', [[nm[o['name']][0], o['price'], nm[o['name']][1]] for o in g('Podwójna szansa') if o['name'] in nm])
-        add('Gole', pairs(g('Liczba goli'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' gola'))
+        add('Gole', pairs(g('Liczba goli'), lambda o, k: ('Powyżej ' if o['name'].startswith('powyżej') else 'Poniżej ') + P(k) + ' gola', True))
         for t in (h, a):
             def lab(o, k, t=t):
                 up = o['name'].startswith('powyżej')
@@ -94,8 +103,8 @@ def build(ev, cat, tour):
     else:
         z = g('Zwycięzca (z dogrywką)')
         if len(z) == 2:
-            s = sum(1 / o['price'] for o in z)
-            add('Zwycięzca', [['Wygrana ' + (h if o['name'] == '1' else a) + ' (z dogrywką)', o['price'], (1 / o['price']) / s] for o in z])
+            q = dict(zip([o['name'] for o in z], bez_marzy([o['price'] for o in z])))
+            add('Zwycięzca', [['Wygrana ' + (h if o['name'] == '1' else a) + ' (z dogrywką)', o['price'], q[o['name']]] for o in z])
         def hl(o, k):
             mm = re.match(r'^(.*) \(([-\d.]+)\)$', o['name'])
             if not mm:

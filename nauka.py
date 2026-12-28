@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 RX = re.compile(r'/\*NAU\*/const NAU=(\[.*?\]);/\*NAUEND\*/', re.S)
 START = '2026-12-27'   # wcześniejsze dni są rozliczone albo postawione
 K, MIN_N, MIN_R = 60, 8, .85   # waga ostrożności (w typach), najmniej typów, największa obniżka
-KN, ST0, SD0 = 30, 17, 12.5    # to samo dla rozrzutu wyników NBA (w meczach)
+KN, ST0, SD0 = 300, 17.8, 13.7    # rozrzut wyników NBA wokół linii bukmacherów: 4158 meczów z lat 2023-2026 (sprawdzone 28.12.2026)
 DUMP = r'''
 ;{const R={},add=(l,x)=>{if(voidL({...l,x}))return;const k=legHit(l);if(k===true||k===false)R[[x.sp||'f',x.d,x.h,x.a,l.t].join('|')]=[x.sp||'f',nauKat(l.t),l.p/nauR(x.sp,x.d,l.t),k?1:0,x.d+x.h]};
 for(const T of TASH)for(const k in T.t)for(const l of tasL(T)(k))add(l,l.x);
