@@ -251,3 +251,11 @@ Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, 
 ## Wyniki na żywo (od 28.12.2026)
 
 Aplikacja sama pobiera wyniki z ESPN (`lvPoll`, co 30 s, tylko gdy jest otwarta i trwa mecz; komputer właściciela nie jest potrzebny). Trafiają do `LV` w pamięci telefonu i **nigdy nie rozliczają kuponów, balansu ani skuteczności**: to robi tylko `FIN` przy aktualizacji (`wyniki.py`, `saldo.py`). Opis typu (`lvEl`/`lvTxt`) pokazuje „już wszedł”, gdy wynik nie może się cofnąć, a w trakcie tylko migającą czerwoną kropkę z wynikiem (właściciel nie chce napisu „na razie wchodzi”). Nowa liga w tasiemkach: dopisz ją do `LVG`, a drużynę o innej nazwie do `LVA`. Tenis nie ma wyników na żywo. Test z 28.12: 20 wyników i 55 typów z kuponów z 27–28.12 zgodnych z oficjalnym rozliczeniem.
+
+## Przełącznik ON/OFF (od 28.12.2026, tylko pełny kod)
+
+- **ON** (domyślnie) = dotychczasowa metoda: `an`, `BETS`, balans. Nie zmieniaj jej bez polecenia użytkownika.
+- **OFF** = wszystko własną metodą, bez kursów w szansach: blok `/*WLA*/` (`A` analizy, `B` kupony) wewnątrz drugiego bloku `/*ADM*/`. Funkcja `tryb(on)` podmienia dane meczów i `BETS`, więc historia, skuteczność, statystyki i balans (start 1000 zł) liczą się osobno.
+- **Przy każdej aktualizacji, po `saldo.py`, a przed `kursy.py`: `python3 -I wlasne.py ../index.html`** (i drugi raz krótko przed meczami, gdy zmienią się kontuzje). Analizy zamrażają się z początkiem meczu, kupony w chwili ułożenia. Nie usuwaj wpisów z `A` po meczu, bo z nich liczy się skuteczność.
+- Podawaj użytkownikowi wyniki obu trybów obok siebie. Tryb OFF startuje 29.12.2026; wnioski dopiero po ok. 200 typach.
+- Bloków `/*ADM*/` muszą zostać dokładnie 3, a `const WLA=`, `sztosTryb` i `trybbtn` nie mogą wyjść do wersji klienta (pilnują tego make_client.py i make_demo.py).

@@ -51,7 +51,8 @@ def main():
     s = open(sys.argv[1], encoding='utf-8').read(); now = datetime.now(PL); os.makedirs(D, exist_ok=True)
     K = json.load(open(PLIK, encoding='utf-8')) if os.path.exists(PLIK) else {}; ts = now.strftime('%Y-%m-%dT%H:%M')
     kiedy = lambda x: datetime.strptime(x['start'], '%Y-%m-%dT%H:%M').replace(tzinfo=PL)
-    for b in json.loads(re.search(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND', s, re.S)[1]):
+    w = re.search(r'/\*WLA\*/const WLA=(.*?);/\*WLAEND', s, re.S)  # tryb OFF (wlasne.py)
+    for b in json.loads(re.search(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND', s, re.S)[1]) + (json.loads(w[1])['B'] if w else []):
         if b['typ'] != 'd': continue
         for sp, d, t, l, h, a, typ, o, p, _ in b['L']:
             k = '|'.join((sp, d, h, a, typ))

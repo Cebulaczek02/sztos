@@ -173,7 +173,7 @@ def wpisz(sciezka, W):
         for rx in (r"\{d:'" + d + r"',time:'[\d:]+',(?:(?!\{d:'|an:\{).)*?h:" + q(h) + ',a:' + q(a) + r'(?:(?!\{d:\'|an:\{).)*?an:\{', r"b\('" + d + r"','[\d:]+'," + q(h) + ',' + q(a) + r"(?:(?!\bb\('|an:\{).)*?an:\{"):
             m = list(re.finditer(rx, s, re.S))
             if len(m) != 1: continue
-            e = m[0].end(); st = v.pop('_st', None)
+            e = m[0].end(); st = v.pop('_st', None); v.pop('_w', None)
             if st:  # statystyki z tych samych liczb co karta (tylko do końca tego meczu)
                 k2 = s.find("{d:'", e); q2 = re.compile(r'\bst:\[\[.*?\]\]', re.S).search(s, e, k2 if k2 > 0 else len(s))
                 if q2:

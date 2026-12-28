@@ -28,12 +28,14 @@ def box(i):
     return o
 
 
-def main():
+def main(zapis=True):
+    """Zwraca {(gospodarz, gość): [(strata pewna, strata niepewnych, [nazwiska]) obu drużyn]}"""
+    wyn = {}
     now = datetime.now(PL); czas = lambda e: datetime.fromisoformat(e['date'].replace('Z', '+00:00')).astimezone(PL)
     with ThreadPoolExecutor(8) as ex: E = {e['id']: e for l in ex.map(lambda x: sk.get(B + 'scoreboard?limit=100&dates=' + (now + timedelta(days=x)).strftime('%Y%m%d'))['events'], range(-28, 3)) for e in l}
     dr = lambda e: [next(c['team']['displayName'] for c in e['competitions'][0]['competitors'] if c['homeAway'] == w) for w in ('home', 'away')]
     W = sorted((e for e in E.values() if timedelta(0) < czas(e) - now < timedelta(hours=36)), key=czas)
-    if not W: print('NBA: brak meczów w ciągu 36 godzin.'); return
+    if not W: print('NBA: brak meczów w ciągu 36 godzin.'); return wyn
     P = {t: sorted((e for e in E.values() if t in dr(e) and e['status']['type'].get('completed') and (e.get('season') or {}).get('type') != 1), key=czas)[-10:] for e in W for t in dr(e)}
     ids = sorted({e['id'] for l in P.values() for e in l})
     with ThreadPoolExecutor(8) as ex: X = dict(zip(ids, ex.map(box, ids)))
@@ -47,10 +49,11 @@ def main():
                 for z, p in X[g['id']].get(t, {}).items(): pt[z] += p / len(P[t])
             L = [(pt.get(z, 0), z, s) for z, s in I.get(t, [])]; pun = lambda s: WAGA * sum(p for p, _, x in L if (x == 'Out') == s)
             op = ['%s%s (%s, %.0f pkt)' % ('NOWE ' if st is not None and st.get(t + '|' + z) != s else '', z, 'nie gra' if s == 'Out' else 'niepewny', p) for p, z, s in sorted(L, reverse=True) if p >= 4]
-            print('  %s: %s → strata ok. %.1f pkt%s' % (t, ', '.join(op) or 'bez ważnych braków', pun(True), ', a bez niepewnych dodatkowo %.1f' % pun(False) if pun(False) >= .5 else '')); R.append(pun(True))
+            print('  %s: %s → strata ok. %.1f pkt%s' % (t, ', '.join(op) or 'bez ważnych braków', pun(True), ', a bez niepewnych dodatkowo %.1f' % pun(False) if pun(False) >= .5 else '')); R.append(pun(True)); wyn.setdefault(tuple(dr(e)), []).append((pun(True), pun(False), [z for p, z, s in sorted(L, reverse=True) if s == 'Out' and p >= 8]))
             for k in [k for k in nowe if k.startswith(t + '|')]: del nowe[k]
             nowe.update({t + '|' + z: s for _, z, s in L})
         print('  Razem braki przesuwają mecz o %.1f pkt na korzyść: %s' % (abs(R[1] - R[0]), dr(e)[0 if R[1] > R[0] else 1]))
+    if not zapis: return wyn
     os.makedirs(os.path.dirname(PLIK), exist_ok=True); json.dump(nowe, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 
 

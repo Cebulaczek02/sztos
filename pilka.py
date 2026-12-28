@@ -276,6 +276,13 @@ def raport(L, now, wynik=None):
             x = wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d')); pg = pogoda.pogoda(H, d, t)
             if pg: x['pog'] = pg; print('      pogoda: %d°C, deszcz %.1f mm, wiatr %d km/h, porywy %d, średni wiatr z doby %d' % tuple(pg[z] for z in 'trwgd'), '<<< SILNY WIATR' if pg['d'] >= pogoda.WIATR else '')
             x['kl'] = klucze(x, h.strip(), a, H, Y, w, lam, st, Z[k], G[k], frozenset((H, Y)) in DERBY, sed); x['_st'] = [['Gole'] + [round(z, 2) for z in lam]] + [[n] + [round(z, 1) for z in v] for n, v in st.items()]
+            # to samo w całości na własnych liczbach (tryb OFF, wlasne.py)
+            lw = wlasna(Z[k], H, Y, x['o']); SW = macierz(*lw); ww, uw = x12(SW); sw = staty(Z[k], H, Y, lw, ww, sed); fw = ww.index(max(ww)) if max(ww) >= .5 else None
+            y = liczby(G[k], H, Y, SW, sw, r, datetime.strptime(d, '%Y-%m-%d')); y['wl'] = [round(100 * z) for z in ww] + [round(100 * uw)]
+            if pg: y['pog'] = pg
+            y['kl'] = [z.replace('Kursy zapowiadają', 'Moje liczby zapowiadają') for z in klucze(y, h.strip(), a, H, Y, ww, lw, sw, Z[k], G[k], frozenset((H, Y)) in DERBY, sed)]
+            x['_w'] = {'lic': y, 'S': SW, 'w': ww, 'lam': lw, 'st': sw, 's': list(max((SW[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]),
+                       'r': [[Z[k][n][q].get(t, 1) for n in ('Bramki', 'Strzały', 'Strzały celne') for q in (2, 3)] for t in (H, Y)]}
             v, u = x12(macierz(*wlasna(Z[k], H, Y, x['o']))); x['wl'] = [round(100 * z) for z in v] + [round(100 * u)]; print('      WŁASNA OCENA bez kursów: %d/%d/%d, powyżej 2,5 gola %d%%' % tuple(x['wl']))
             for z in x['kl']: print('      klucz:', z)
         for n, x in ((h, H), (a, Y)): print('      %s: tworzy x%.2f średniej ligi, pozwala rywalom na x%.2f; rożne x%.2f; ostatnie: %s' % (n, gra[2][x], gra[3][x], Z[k]['Rzuty rożne'][2][x], forma(G[k], x)))
