@@ -26,6 +26,9 @@ WAGI = {'Rzuty rożne': {'domc': -.08, 'A': .41, 'B': .37, 'sila': .18, 'strzB':
         'Strzały celne': {'1': .021, 'dom': -.094, 'A': .269, 'B': .148, 'sila': .206, 'strzA': .319, 'strzB': .429, 'gole': .23},
         'Kartki': {'1': -.043, 'dom': .027, 'A': .514, 'B': .592, 'sila': -.066, 'fauA': .27, 'fauB': .296, 'rowny': .313, 'sedzia': .373, 'derby': .159},
         'Faule': {'1': -.016, 'dom': .005, 'A': .962, 'B': .968, 'sila': -.013, 'rowny': .134, 'derby': .07, 'gole': -.039}}
+# Własna ocena meczu bez kursów (28.12.2026): gole, celne, strzały i rożne obu drużyn oraz odpoczynek. Na 7826 meczach z lat 2022-2026 lepsza od samych goli (błąd 0,984 i 0,983 zamiast 0,988 i 0,991),
+# ale kursy dalej lepsze (0,966 i 0,970), a dołożenie jej do kursów w żadnej proporcji nie pomagało. Gdy my i kursy wskazujemy innego faworyta (686 meczów), nasz wygrał w 27%, ten z kursów w 44%.
+WLASNE = {'g': (.597, .488), 's': (.391, .269), 'h': (.318, .333), 'c': (.283, .263)}
 DERBY = {frozenset(x.split('/')) for x in ("Arsenal/Tottenham|Liverpool/Everton|Man City/Man United|Chelsea/Tottenham|Chelsea/Arsenal|Man United/Liverpool|Man United/Leeds|Crystal Palace/Brighton|Newcastle/Sunderland|Fulham/Chelsea|"
          "Real Madrid/Ath Madrid|Real Madrid/Barcelona|Sevilla/Betis|Barcelona/Espanol|Ath Bilbao/Sociedad|Valencia/Levante|Valencia/Villarreal|Inter/Milan|Roma/Lazio|Juventus/Torino|Juventus/Inter|Genoa/Sampdoria|"
          "Dortmund/Schalke 04|Dortmund/Bayern Munich|FC Koln/M'gladbach|Hertha/Union Berlin|Hamburg/Werder Bremen|Hamburg/St Pauli|Paris SG/Marseille|Lyon/St Etienne|Nice/Monaco|Lens/Lille|Lyon/Marseille").split('|')}
@@ -229,6 +232,16 @@ def klucze(L, h, a, H, Y, w, lam, st, Z, G, derby, sed):
     return [x for _, x in sorted(K, key=lambda z: -z[0])[:3]]
 
 
+def wlasna(Z, h, a, od):
+    """Oczekiwane gole obu drużyn z samych wyników i statystyk; od: dni od ostatniego meczu obu drużyn"""
+    o = []; T = (h, a); L = math.log; krotko = [x is not None and x <= 3 for x in od]
+    for i in (0, 1):
+        s = -.007 - .005 * (.5 - i) + .027 * krotko[i] - .034 * krotko[1 - i]
+        for k, n in (('g', 'Bramki'), ('s', 'Strzały celne'), ('h', 'Strzały'), ('c', 'Rzuty rożne')): s += WLASNE[k][0] * L(Z[n][2].get(T[i], 1)) + WLASNE[k][1] * L(Z[n][3].get(T[1 - i], 1))
+        o.append(Z['Bramki'][i] * math.exp(s))
+    return o
+
+
 def superbet(d, H, Y, T):
     """Kursy Superbetu z ostatniego sb_tasiemki.py, gdy football-data nie ma jeszcze średnich"""
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'lamaki-kursy.json')
@@ -248,7 +261,7 @@ def raport(L, now, wynik=None):
         if not H or not Y: print('  brak danych (inne rozgrywki albo nieznana nazwa: dopisz ją do INNE w pilka.py):', l, h, '–', a); continue
         if k not in Z:
             z = lambda f_: ucz([(r['t'], r['HomeTeam'], r['AwayTeam'], f_(r)) for r in G[k]], teraz)
-            Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal), Strzały=z(lambda r: para(r, 'HS', 'AS')))
+            Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal), Strzały=z(lambda r: para(r, 'HS', 'AS')), Bramki=z(lambda r: para(r, 'FTHG', 'FTAG')))
         r = next((r for r in N if r['HomeTeam'] == H and r['AwayTeam'] == Y), None)
         if not r or not z_kursow(r): r = superbet(d, H, Y, T) or r
         q = z_kursow(r) if r else None
@@ -263,6 +276,7 @@ def raport(L, now, wynik=None):
             x = wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d')); pg = pogoda.pogoda(H, d, t)
             if pg: x['pog'] = pg; print('      pogoda: %d°C, deszcz %.1f mm, wiatr %d km/h, porywy %d, średni wiatr z doby %d' % tuple(pg[z] for z in 'trwgd'), '<<< SILNY WIATR' if pg['d'] >= pogoda.WIATR else '')
             x['kl'] = klucze(x, h.strip(), a, H, Y, w, lam, st, Z[k], G[k], frozenset((H, Y)) in DERBY, sed); x['_st'] = [['Gole'] + [round(z, 2) for z in lam]] + [[n] + [round(z, 1) for z in v] for n, v in st.items()]
+            v, u = x12(macierz(*wlasna(Z[k], H, Y, x['o']))); x['wl'] = [round(100 * z) for z in v] + [round(100 * u)]; print('      WŁASNA OCENA bez kursów: %d/%d/%d, powyżej 2,5 gola %d%%' % tuple(x['wl']))
             for z in x['kl']: print('      klucz:', z)
         for n, x in ((h, H), (a, Y)): print('      %s: tworzy x%.2f średniej ligi, pozwala rywalom na x%.2f; rożne x%.2f; ostatnie: %s' % (n, gra[2][x], gra[3][x], Z[k]['Rzuty rożne'][2][x], forma(G[k], x)))
 
