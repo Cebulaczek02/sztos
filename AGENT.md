@@ -172,9 +172,14 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 
 - **Z czego składać kupon (28.12.2026, 26 tys. meczów):** z 100 zł wracało: wygrana faworyta z kursem 1,20–1,55 ok. 99,5 zł, „nie przegra” 96–97 zł, „ktoś wygra” 94–97 zł, gole 2,5 95–97 zł. Im więcej typów z małym kursem, tym więcej marży. Aplikacja układa kupony po staremu; wersję z faworytów sprawdza `proba.py` („FAWORYCI”). Zmień aplikację tylko na polecenie właściciela.
 
-## Tenis (próba poza aplikacją)
+## Zakładka „NFL i tenis” (od 28.12.2026)
 
-Przy każdej aktualizacji uruchom `python3 tenis.py` (bez `-I`, potrzebuje openpyxl). Zapisuje typy w `../tenis/typy.json` i rozlicza je z wyników Superbetu. Typ: faworyt z szansą od 75%, któremu Elo daje co najmniej 70%, tylko duże turnieje. Na meczach z lat 2024–2026 z każdych 100 zł wracało 96–100 zł, a własne Elo było wyraźnie gorsze od kursów (typy „kurs za wysoki według Elo” traciły ok. 8%). Tenisa nie dodawaj do aplikacji ani do balansu, dopóki nie będzie ok. 100 rozliczonych typów i polecenia właściciela.
+Przy każdej aktualizacji po `tenis.py` uruchom `python3 -I nfl.py ../index.html`: rozlicza typy (ESPN), dodaje nowe, układa kupon NFL (kurs 1,90–2,40), odświeża kontuzje i wpisuje blok `/*SPO*/` razem z typami tenisowymi. Bloku nie edytuj ręcznie. To próba: nie wchodzi do balansu ani kuponów dnia. Kolejny sport dodawaj dopiero po sprawdzeniu na dawnych wynikach.
+Porównanie z 28.12 (szansa × kurs na faworytach od 70% u Superbetu): dart 0,969 (brak danych historycznych), NFL 0,967, tenis 0,964, NBA 0,961, piłka i Euroliga 0,959, NCAA 0,955, siatkówka 0,952. W NHL nie było faworytów od 70%. Żaden sport nie wychodzi na plus.
+
+## Tenis (typy widoczne w zakładce „NFL i tenis”)
+
+Przy każdej aktualizacji uruchom `python3 tenis.py` (bez `-I`, potrzebuje openpyxl). Zapisuje typy w `../tenis/typy.json` i rozlicza je z wyników Superbetu. Typ: faworyt z szansą od 75%, któremu Elo daje co najmniej 70%, tylko duże turnieje. Na meczach z lat 2024–2026 z każdych 100 zł wracało 96–100 zł, a własne Elo było wyraźnie gorsze od kursów (typy „kurs za wysoki według Elo” traciły ok. 8%). Od 28.12 właściciel chce tenis widoczny w zakładce. Do balansu i kuponów dnia go nie dodawaj, dopóki nie będzie ok. 100 rozliczonych typów i polecenia właściciela.
 
 ## Wnioski z rozliczeń
 
@@ -191,7 +196,7 @@ Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `
 - 27.12.2026, przegląd wszystkich 175 rozliczonych typów: weszło ok. 80% przy zakładanych ok. 71%, więc pojedyncze typy są dobre, a kupony przegrywały przez liczbę typów (12 kuponów dnia z 18 przegrało, z tego 7 przez jeden typ). Od 28.12 kupon dnia ma najwyżej 8 typów i z jednego meczu 2 (przy małej liczbie meczów 3).
 - 27.12.2026: kupony piłkarskie brały linie i kursy z naszych szacunków, więc trafiały na nie zakłady, których Superbet nie pokazuje. Od 28.12 wszystkie kupony biorą typy tylko z pola `lm` (patrz „Prawdziwe linie”).
 - 28.12.2026, po meczach z 27.12: im więcej typów, tym gorsza szansa przy tym samym kursie, bo marża (ok. 6-7% na typ) liczy się za każdym razem. Na prawdziwych kursach z 29.12: kurs 2 z 3 typów 44%, z 2 typów 47%; kurs 5 z 6 typów 14%, z 3 typów 18%; kurs 10 z 6 typów 7%, z 3 typów 9%. Na 600 zestawach meczów z dwóch sezonów krótkie kupony były lepsze przy każdym kursie (z 100 zł wracało: kurs 2 89 zamiast 88 zł, kurs 5 82 zamiast 73 zł, kurs 10 94 zamiast 85 zł), ale różnice mieszczą się w granicach przypadku. **Właściciel chce, żeby w aplikacji zostały kupony po staremu (`dayBest`), a krótkie były sprawdzane poza aplikacją: po każdym `saldo.py` uruchom `python3 -I proba.py ../index.html` i podaj mu porównanie. Aplikację zmień tylko na jego polecenie.**
-- 28.12.2026: „drużyna strzeli gola” i „wygrana drużyny” z jednego meczu zawierają się w sobie, więc łączny kurs takiego kuponu jest zawyżony. W aplikacji jeszcze niepoprawione.
+- 28.12.2026: „drużyna strzeli gola” i „wygrana drużyny” z jednego meczu zawierają się w sobie, więc łączny kurs takiego kuponu jest zawyżony. Poprawione 28.12: `dayBest` nie bierze goli jednej drużyny do kuponu dnia; trzy nierozpoczęte kupony wymienione na polecenie właściciela.
 - 28.12.2026: 13 meczów piłkarskich: faworyt wygrał 7 razy (zakładane 6,8), remisy 3 (zakładane 3,2), rożne, celne i kartki średnio blisko prognoz. Goli było mniej (1,15 na drużynę zamiast 1,44), ale to za mała próba, żeby zmieniać szanse. Sprawdzić po ok. 40 meczach.
 
 ## Prawdziwe linie, piłkarze i łamaki

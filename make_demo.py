@@ -81,6 +81,7 @@ def main():
     s = re.sub(r'/\*TX\*/.*?/\*TXEND\*/', lambda m: "/*TX*/const TXASOF='',TX=[];/*TXEND*/", s, flags=re.S)
     s = re.sub(r'/\*TAS\*/.*?/\*TASEND\*/', lambda m: '/*TAS*/const TASH=[],TRES={};/*TASEND*/', s, flags=re.S)
     s = re.sub(r'/\*LAM\*/.*?/\*LAMEND\*/', '/*LAM*/const LAM=[];/*LAMEND*/', s, flags=re.S)
+    s = re.sub(r'/\*SPO\*/.*?/\*SPOEND\*/', '/*SPO*/const SPO={"nfl":[],"kup":[],"ten":[]};/*SPOEND*/', s, flags=re.S)
     s = re.sub(r'/\*BET\*/.*?/\*BETEND\*/', lambda m: '/*BET*/const BETS=[];/*BETEND*/', s, flags=re.S)
     s, na = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)  # balans tylko na pelny kod
     if na != 3 or 'balbtn"' in s:

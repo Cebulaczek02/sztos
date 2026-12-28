@@ -141,6 +141,7 @@ def strip_window(s, kw):
 
 def add_window(s, kw, first=None, cut=()):
     s = re.sub(r'/\*LAM\*/.*?/\*LAMEND\*/', '/*LAM*/const LAM=[];/*LAMEND*/', s, flags=re.S)  # łamaki są z różnych dni, więc w pakietach ich nie ma
+    s = re.sub(r'/\*SPO\*/.*?/\*SPOEND\*/', '/*SPO*/const SPO={"nfl":[],"kup":[],"ten":[]};/*SPOEND*/', s, flags=re.S)
     js = KW_JS.strip().replace('__KW__', kw)
     if first is not None:
         a = 'kwG={};'

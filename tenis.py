@@ -6,7 +6,7 @@
 
 Zasada wybrana na 11 tys. meczów z lat 2024-2026: kursy są dokładniejsze od rankingu Elo, a najmniej traci się na wyraźnych faworytach w dużych turniejach.
 Typ: wygrana faworyta z szansą co najmniej 75% (kurs bez marży), gdy nasze Elo też daje mu co najmniej 70%. Tylko Wielki Szlem, ATP/WTA 1000 i 500, turnieje kończące sezon i United Cup.
-Typy są w ../tenis/typy.json (poza repozytorium), nie wchodzą do aplikacji ani balansu i po zapisaniu się nie zmieniają. Do aplikacji dopiero po ok. 100 typach i na polecenie właściciela.
+Typy są w ../tenis/typy.json (poza repozytorium), nie wchodzą do balansu i po zapisaniu się nie zmieniają. Od 28.12.2026 `nfl.py` pokazuje je w zakładce „NFL i tenis”.
 """
 import glob, importlib.util, json, math, os, re, sys, time, unicodedata, urllib.request
 from datetime import datetime, timedelta
