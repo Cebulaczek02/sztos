@@ -172,6 +172,7 @@ def bez_balansu(s):
 def klient(s):
     s, n, nb = bez_balansu(s)
     assert (n, nb) == (3, 1), (n, nb)
+    assert not any(x in s for x in ('stabtn', 'const STA=', 'EXTF.staty', '#staty')), 'Statystyki sa tylko na pelny kod'
     return s
 
 

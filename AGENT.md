@@ -228,3 +228,8 @@ Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, 
 - Punkty: `/zamow` (cena liczona na serwerze, zwraca `{url}`), `/tpay` (powiadomienie; o wpłacie decyduje zapytanie do Tpay), `/stan` (powrót z płatności, `?z=id.token`), `/kod` (jedno urządzenie, 2 przeniesienia), `/admin/*`.
 - Po każdej aktualizacji, gdy serwer działa: `python3 -I serwer.py wyslij ../index.html`. Kod bez płatności: `serwer.py kod DNI [data]`; pomoc klientowi: `lista`, `odblokuj KOD`, `wylacz KOD`.
 - `zloz()` w Workerze ma te same zasady co `strip_window()` w `make_client.py`: zmieniaj oba naraz i porównaj wyniki.
+
+## Śledzenie kursów, składy i Statystyki (od 28.12.2026)
+- **`python3 -I kursy.py ../index.html`** przy każdej aktualizacji, po `saldo.py`, `tenis.py` i `nfl.py`: zapisuje aktualny kurs każdego naszego typu przed meczem (`../kursy/historia.json`) i blok `/*STA*/`. Najwięcej daje zapis tuż przed meczem. Wnioski dopiero po ok. 100 sprawdzonych typach.
+- **`python3 -I sklady.py ../index.html`** gdy jakiś mecz zaczyna się w ciągu 100 minut: oficjalne składy Premier League, stali zawodnicy poza składem, strzelcy z kuponów, kontuzje NBA. Uwzględnij to w kuponach jeszcze nieułożonych i w opisie meczu. Postawionych kuponów nie zmieniaj.
+- **Zakładka „📊 Statystyki” jest tylko na pełny kod** (decyzja właściciela). Kod, styl i dane są w blokach `/*ADM*/`, a `make_client.py` i `make_demo.py` przerywają budowanie, gdyby zostały w innej wersji. Nie przenoś jej poza te bloki bez jego zgody.
