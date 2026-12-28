@@ -64,8 +64,10 @@ ze zmiennymi `SZTOS_KLIENT_PIN` i `SZTOS_KLIENT_DO`. Kodów nigdy nie zapisuj w 
 ## Tasiemki
 
 Po każdym odświeżeniu kursów (`sb_tasiemki.py`) uruchom `python3 -I tasiemki.py app.html --nowa` (macOS, używa jsc).
-Zapisuje nową tasiemkę w bloku `/*TAS*/` i dopisuje wyniki do poprzednich. Najpierw uruchom `wyniki.py`.
+Przy dobrej okazji zapisuje nową tasiemkę w bloku `/*TAS*/` i dopisuje wyniki do poprzednich. Najpierw uruchom `wyniki.py`.
 Bez `--nowa` tylko dopisuje wyniki. Zapisanych tasiemek nie zmieniaj ani nie usuwaj.
+
+**Od 28.12.2026 tasiemki rzadko, nie codziennie (decyzja właściciela).** `--nowa` układa zestaw tylko przy okazji: ostatnia jest starsza niż 7 dni, a tasiemka z kursem 20 oddaje średnio co najmniej 70 zł ze 100 (dotychczasowe: 54–67 zł, więc nadal nie zarabia). Skrypt wypisuje „Okazja na tasiemkę: TAK/NIE”. Przy NIE nie układaj jej na siłę.
 
 ## Wirtualny balans (tylko pełny kod)
 

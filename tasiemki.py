@@ -2,7 +2,7 @@
 """Sztos: archiwum tasiemek i ich wyniki.
 
   python3 -I tasiemki.py ../index.html           # dopisz wyniki do zapisanych tasiemek
-  python3 -I tasiemki.py ../index.html --nowa    # ułóż i zapisz nową tasiemkę (po sb_tasiemki.py), potem dopisz wyniki
+  python3 -I tasiemki.py ../index.html --nowa    # ułóż nową tasiemkę, ale tylko przy dobrej okazji (po sb_tasiemki.py), potem dopisz wyniki
   python3 -I tasiemki.py ../index.html --swieta 2026-12-24   # świąteczny bonus tylko z meczów tego dnia
   python3 -I tasiemki.py ../index.html --z STARY.html 2026-12-21T01:26:17+01:00   # zapisz tasiemkę ze starszej wersji
 
@@ -47,6 +47,8 @@ def snap(html, now, day=None):
     return {'id': now.strftime('%Y-%m-%dT%H:%M'), 'kiedy': now.strftime('%d.%m, %H:%M'), 'kursy': o['kursy'], 'n': o['n'], 't': o['t']}
 
 
+# Od 28.12.2026 (decyzja właściciela) tasiemki tylko przy dobrej okazji, nie codziennie. Dotychczasowe zestawy z kursem 20 oddawałyby średnio 54-67 zł ze 100.
+OKAZJA, ODSTEP = 70, 7
 nrm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
 
 
@@ -104,6 +106,14 @@ def main():
     new = None
     if '--nowa' in sys.argv:
         new = snap(s, now)
+        o = 1
+        for l in new['t'].get('20') or []:
+            o *= l[7] * l[8]
+        dni = min([(now.replace(tzinfo=None) - datetime.fromisoformat(T['id'][:16])).total_seconds() / 86400 for T in tash if not T.get('sw')] or [99])
+        ok = new['t'].get('20') and o * 100 >= OKAZJA and dni >= ODSTEP
+        print('Okazja na tasiemkę: %s (kurs 20 oddaje średnio %.0f zł ze 100, potrzeba %d; ostatnia %.1f dnia temu, potrzeba %d)' % ('TAK' if ok else 'NIE, nie układam', o * 100, OKAZJA, dni, ODSTEP))
+        if not ok:
+            new = None
     elif '--swieta' in sys.argv:  # świąteczny bonus: tylko mecze z podanego dnia, osobna karta (sw)
         day = sys.argv[sys.argv.index('--swieta') + 1]
         new = snap(s, now, day)
