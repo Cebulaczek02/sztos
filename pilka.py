@@ -37,13 +37,16 @@ lg = lambda x: math.log(max(1e-9, x))
 
 
 def csvy(sciezka):
+    # serwer nie lubi szybkiego pobierania: skończony sezon zapisany na stałe, bieżący na 2 godziny (../kursy/fd, poza repozytorium)
+    k = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kursy', 'fd', sciezka.replace('/', '_')); now = datetime.now(); y = now.year % 100 - (now.month < 7)
+    if os.path.exists(k) and (('/%02d%02d/' % (y - 1, y)) in sciezka or time.time() - os.path.getmtime(k) < 7200): return list(csv.DictReader(open(k, encoding='utf-8', newline='')))
     for i in range(3):
         try:
             b = urllib.request.urlopen(urllib.request.Request(URL + sciezka, headers={'User-Agent': 'Mozilla/5.0'}), timeout=25).read()
-            return list(csv.DictReader(io.StringIO(b.decode('utf-8-sig', 'replace'))))
+            t = b.decode('utf-8-sig', 'replace'); os.makedirs(os.path.dirname(k), exist_ok=True); open(k, 'w', encoding='utf-8', newline='').write(t); return list(csv.DictReader(io.StringIO(t)))
         except OSError:
             if i == 2: raise
-            time.sleep(2)
+            time.sleep(4 * (i + 1))
 
 
 def f(r, k):
@@ -58,7 +61,7 @@ def para(r, a, b):
 def dane(now):
     """{liga: rozegrane mecze}, nadchodzące mecze z kursami"""
     y = now.year % 100 - (now.month < 7); S = ['%02d%02d' % (y - 1, y), '%02d%02d' % (y, y + 1)]
-    with ThreadPoolExecutor(5) as ex:
+    with ThreadPoolExecutor(3) as ex:
         R = list(ex.map(lambda x: csvy('mmz4281/%s/%s.csv' % x), [(s, l) for l in LIGI for s in S])); N = csvy('fixtures.csv')
     out = {}
     for i, l in enumerate(LIGI):
@@ -146,6 +149,10 @@ INNE = {'manchester city': 'Man City', 'manchester united': 'Man United', 'notti
         'rayo vallecano': 'Vallecano', 'espanyol': 'Espanol', 'celta vigo': 'Celta', 'deportivo la coruna': 'La Coruna', 'inter mediolan': 'Inter', 'ac milan': 'Milan', 'as roma': 'Roma', 'hellas werona': 'Verona', 'hellas verona': 'Verona',
         'bayern monachium': 'Bayern Munich', 'bayern': 'Bayern Munich', 'borussia dortmund': 'Dortmund', 'bayer leverkusen': 'Leverkusen', 'rb lipsk': 'RB Leipzig', 'borussia monchengladbach': "M'gladbach", 'eintracht frankfurt': 'Ein Frankfurt',
         'fc koln': 'FC Koln', 'kolonia': 'FC Koln', 'mainz 05': 'Mainz', 'union berlin': 'Union Berlin', 'fc st pauli': 'St Pauli', 'hamburger sv': 'Hamburg', 'schalke 04': 'Schalke 04',
+        'sheffield wednesday': 'Sheffield Weds', 'queens park rangers': 'QPR', 'qpr': 'QPR', 'west bromwich albion': 'West Brom', 'peterborough united': 'Peterboro', 'peterborough': 'Peterboro', 'bristol rovers': 'Bristol Rvs', 'milton keynes dons': 'Milton Keynes Dons', 'mk dons': 'Milton Keynes Dons',
+        'sporting': 'Sp Lisbon', 'sporting cp': 'Sp Lisbon', 'braga': 'Sp Braga', 'sporting braga': 'Sp Braga', 'vitoria guimaraes': 'Guimaraes', 'vitoria de guimaraes': 'Guimaraes', 'heart of midlothian': 'Hearts', 'sporting lizbona': 'Sp Lisbon', 'sporting gijon': 'Sp Gijon', 'rc celta fortuna': 'Celta B', 'real sociedad ii': 'Sociedad B', 'saint etienne': 'St Etienne', 'karlsruher sc': 'Karlsruhe', 'fortuna sittard': 'For Sittard',
+        'oh leuven': 'Oud-Heverlee Leuven', 'zultewaregem': 'Waregem', 'waaslandbeveren': 'Beveren', 'union stgilloise': 'St. Gilloise', 'union saintgilloise': 'St. Gilloise', 'sinttruidense': 'St Truiden', 'sinttruiden': 'St Truiden',
+        'istanbul basaksehir': 'Buyuksehyr', 'basaksehir': 'Buyuksehyr', 'erzurum bb': 'Erzurumspor', 'amed sfk': 'Amedspor', 'goztepe': 'Goztep', 'olympiacos': 'Olympiakos', 'olympiakos pireus': 'Olympiakos', 'asteras tripoli': 'Asteras Tripolis', 'levadiakos': 'Levadeiakos',
         'paris saintgermain': 'Paris SG', 'psg': 'Paris SG', 'olympique marsylia': 'Marseille', 'olympique lyon': 'Lyon', 'marsylia': 'Marseille', 'saintetienne': 'St Etienne', 'nicea': 'Nice'}
 
 
@@ -281,7 +288,7 @@ def raport(L, now, wynik=None):
             y = liczby(G[k], H, Y, SW, sw, r, datetime.strptime(d, '%Y-%m-%d')); y['wl'] = [round(100 * z) for z in ww] + [round(100 * uw)]
             if pg: y['pog'] = pg
             y['kl'] = [z.replace('Kursy zapowiadają', 'Moje liczby zapowiadają') for z in klucze(y, h.strip(), a, H, Y, ww, lw, sw, Z[k], G[k], frozenset((H, Y)) in DERBY, sed)]
-            x['_w'] = {'lic': y, 'S': SW, 'w': ww, 'lam': lw, 'st': sw, 's': list(max((SW[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]),
+            x['_w'] = {'k': (lam, w, o25), 'on': (H, Y), 'lic': y, 'S': SW, 'w': ww, 'lam': lw, 'st': sw, 's': list(max((SW[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]),
                        'r': [[Z[k][n][q].get(t, 1) for n in ('Bramki', 'Strzały', 'Strzały celne') for q in (2, 3)] for t in (H, Y)]}
             v, u = x12(macierz(*wlasna(Z[k], H, Y, x['o']))); x['wl'] = [round(100 * z) for z in v] + [round(100 * u)]; print('      WŁASNA OCENA bez kursów: %d/%d/%d, powyżej 2,5 gola %d%%' % tuple(x['wl']))
             for z in x['kl']: print('      klucz:', z)
