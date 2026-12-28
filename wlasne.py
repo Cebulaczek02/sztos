@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sztos: tryb OFF przełącznika (tylko pełny kod). Analizy i kupony w całości własną metodą, z osobną historią i osobnym wirtualnym balansem (start 1000 zł).
+"""Sztos: tryb OFF przełącznika (tylko pełny kod). Analizy i kupony w całości własną metodą, z osobną historią i osobnym wirtualnym balansem (start 919,36 zł (tyle co Ja 28.12, na życzenie użytkownika; wcześniej 1000 zł)).
 
   python3 -I wlasne.py ../index.html   # przy każdej aktualizacji, po sb_tasiemki.py, saldo.py; przed kursy.py
 
