@@ -83,7 +83,7 @@ def main():
     s = re.sub(r'/\*LAM\*/.*?/\*LAMEND\*/', '/*LAM*/const LAM=[];/*LAMEND*/', s, flags=re.S)
     s = re.sub(r'/\*BET\*/.*?/\*BETEND\*/', lambda m: '/*BET*/const BETS=[];/*BETEND*/', s, flags=re.S)
     s, na = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)  # balans tylko na pelny kod
-    if na != 3 or any(x in s for x in ('balbtn"', 'stabtn', 'const STA=', 'EXTF.staty', '#staty', 'const SPO=', 'nowebtn')):
+    if na != 3 or any(x in s for x in ('balbtn"', 'stabtn', 'const STA=', 'EXTF.staty', '#staty', 'const SPO=', 'spbtn"', 'nhlbtn', 'SPO.', 'Hokej NHL')):
         sys.exit('Balans nie zostal wyciety z wersji podgladu')
     s = s.replace('</head>', DEMO_CSS + '</head>', 1)
     s = s.replace('<script>', DEMO_JS + '<script>', 1)

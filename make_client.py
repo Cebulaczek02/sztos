@@ -171,7 +171,7 @@ def bez_balansu(s):
 def klient(s):
     s, n, nb = bez_balansu(s)
     assert (n, nb) == (3, 1), (n, nb)
-    assert not any(x in s for x in ('stabtn', 'const STA=', 'EXTF.staty', '#staty', 'const SPO=', 'nowebtn')), 'Statystyki i inne sporty sa tylko na pelny kod'
+    assert not any(x in s for x in ('stabtn', 'const STA=', 'EXTF.staty', '#staty', 'const SPO=', 'spbtn"', 'nhlbtn', 'SPO.', 'Hokej NHL')), 'Statystyki i inne sporty sa tylko na pelny kod'
     return s
 
 
