@@ -3,7 +3,7 @@
 
   python3 -I kursy.py ../index.html   # przy każdej aktualizacji, po saldo.py i nfl.py
 
-Dla każdego typu z kuponów dnia, NFL i tenisa zapisuje aktualny kurs i szansę bez marży, dopóki mecz się nie zacznie. Ostatni zapis przed meczem to „kurs końcowy”.
+Dla każdego typu z kuponów dnia, NFL, NHL i tenisa zapisuje aktualny kurs i szansę bez marży, dopóki mecz się nie zacznie. Ostatni zapis przed meczem to „kurs końcowy”.
 Miara: nasz kurs razy końcowa szansa. Powyżej 100 zł ze 100 = wzięliśmy kurs lepszy, niż wart był typ tuż przed meczem. Przez marżę zwykły typ ma ok. 95-97.
 To pokazuje jakość typów szybciej niż wygrane i przegrane, ale dopiero po ok. 100 typach i tylko wtedy, gdy ostatni zapis jest blisko meczu.
 Historia jest w ../kursy/historia.json (poza repozytorium). Do aplikacji trafia blok /*STA*/ wewnątrz części administracyjnej, więc widzi go tylko pełny kod.
@@ -57,8 +57,8 @@ def main():
             k = '|'.join((sp, d, h, a, typ))
             if k not in K and datetime.strptime(d + t, '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now: K[k] = {'sp': sp, 'start': d + 'T' + t, 'h': h, 'a': a, 't': typ, 'o': o, 'p': p, 'kiedy': b['kiedy'], 'L': []}
     spo = json.loads(re.search(r'/\*SPO\*/const SPO=(.*?);/\*SPOEND', s, re.S)[1])
-    for g in ('nfl', 'ten'):
-        for b in spo[g]:
+    for g in ('nfl', 'ten', 'nhl'):
+        for b in spo.get(g, []):
             k = g + '|%s' % b['id']
             if k not in K and datetime.fromisoformat(b['start']) > now: K[k] = {'sp': g, 'id': b['id'], 'start': b['start'][:16], 'h': b.get('h') or b['a'], 'a': b['a'] if 'h' in b else b['b'], 't': 'Wygrana ' + b['typ'], 'typ': b['typ'], 'o': b['o'], 'p': b.get('q', b['p']), 'kiedy': b['kiedy'].replace('.2026', ''), 'L': []}
     W = [x for x in K.values() if kiedy(x) > now]; n = 0
@@ -73,7 +73,7 @@ def main():
             d = C[e['eventId']]
             if not d: continue
             if 'id' in x:
-                od = {o['name']: o['price'] for o in d['odds'] if o['marketName'].startswith('Zwycięzca') and '&' not in o['marketName'] and o['marketName'] in ('Zwycięzca', 'Zwycięzca (z dogrywką)') and o.get('status') == 'active'}
+                od = {o['name']: o['price'] for o in d['odds'] if o['marketName'].startswith('Zwycięzca') and '&' not in o['marketName'] and o['marketName'] in ('Zwycięzca', 'Zwycięzca (z dogrywką)', 'Zwycięzca (z dogrywką i rzutami karnymi)') and o.get('status') == 'active'}
                 if set(od) != {'1', '2'}: continue
                 i = 0 if x['typ'] == x['h'] else 1; q = [od['1'], od['2']]; c = (q[i], m.bez_marzy(q)[i])
             else:

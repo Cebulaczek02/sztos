@@ -155,7 +155,8 @@ def main():
     json.dump(S, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if len(sys.argv) > 1:
         f = os.path.join(HERE, '..', 'tenis', 'typy.json'); TE = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else []
-        w = json.dumps({'kiedy': now.strftime('%d.%m, %H:%M'), 'nfl': S['typy'], 'kup': S['kupony'], 'ten': TE}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+        f = os.path.join(HERE, '..', 'nhl', 'typy.json'); H = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {'typy': [], 'kupony': []}
+        w = json.dumps({'kiedy': now.strftime('%d.%m, %H:%M'), 'nfl': S['typy'], 'kup': S['kupony'], 'ten': TE, 'nhl': H['typy'], 'kuph': H['kupony']}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
         s = open(sys.argv[1], encoding='utf-8').read(); x = RX.search(s); open(sys.argv[1], 'w', encoding='utf-8').write(s[:x.start()] + '/*SPO*/const SPO=' + w + ';/*SPOEND*/' + s[x.end():])
     Z = [b for b in S['typy'] if b['r'] in (0, 1)]; print('NFL: typów %d, rozliczone %d, weszło %d%s' % (len(S['typy']), len(Z), sum(b['r'] for b in Z), ', z 100 zł wraca %.0f zł' % (100 * sum(b['r'] * b['o'] for b in Z) / len(Z)) if Z else ''))
 
