@@ -241,3 +241,7 @@ Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, 
 - W Statystykach „ile weszło” liczą się tylko kupony dnia. Tasiemki, bonusy i łamaki nie (tasiemki mają własny przycisk).
 - 28.12, 14:40: na polecenie właściciela kurs 5 NBA z 29.12 zmieniony przed meczami (wypadła wygrana Raptors, kurs wzrósł z 1,42 do 1,50). Przy 3 typach po ok. 1,68 szansa była większa niż przy 6 krótkich (17,7% i 14,6%), bo marża bierze się od każdego typu.
 - **Zakładka „📊 Statystyki” jest tylko na pełny kod** (decyzja właściciela). Kod, styl i dane są w blokach `/*ADM*/`, a `make_client.py` i `make_demo.py` przerywają budowanie, gdyby zostały w innej wersji. Nie przenoś jej poza te bloki bez jego zgody.
+
+## Wyniki na żywo (od 28.12.2026)
+
+Aplikacja sama pobiera wyniki z ESPN (`lvPoll`, co 30 s, tylko gdy jest otwarta i trwa mecz; komputer właściciela nie jest potrzebny). Trafiają do `LV` w pamięci telefonu i **nigdy nie rozliczają kuponów, balansu ani skuteczności**: to robi tylko `FIN` przy aktualizacji (`wyniki.py`, `saldo.py`). Opis typu (`lvEl`/`lvTxt`) pokazuje „już wszedł”, gdy wynik nie może się cofnąć, a inaczej „na razie wchodzi”. Nowa liga w tasiemkach: dopisz ją do `LVG`, a drużynę o innej nazwie do `LVA`. Tenis nie ma wyników na żywo. Test z 28.12: 20 wyników i 55 typów z kuponów z 27–28.12 zgodnych z oficjalnym rozliczeniem.
