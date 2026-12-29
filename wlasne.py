@@ -16,10 +16,12 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
 - czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
-- kurs 2 (od 29.12, 09:50, życzenie użytkownika): łączny kurs 1,90–2,20 (gdy się nie da: 1,85–2,30), jeden typ albo dwa z różnych meczów, szansa co najmniej 50% (dayTwo w aplikacji: najpierw typy opłacalne, potem z szansą razy kurs od 0,96; wtedy stawka minimalna). Gdy nic nie pasuje, kuponu nie ma;
+- kurs 2 (od 29.12, 09:50, życzenie użytkownika): łączny kurs 1,90–2,20 (gdy się nie da: 1,85–2,30), jeden typ albo dwa z różnych meczów, szansa co najmniej 50% (dayTwo w aplikacji: od 29.12, wieczór: tylko typy z szansą razy kurs od 1). Gdy nic nie pasuje, kuponu nie ma;
+- od 29.12, wieczór: rożne, celne, kartki i suma goli (także „obie strzelą”) odpadają, gdy ta linia weszła w tym sezonie w mniej niż połowie co najmniej 7 meczów (gospodarz u siebie, gość na wyjeździe). Zasada z listy 100 punktów, jeszcze niesprawdzona na historii;
+- od 29.12, wieczór: w NBA odpada strona, której nasza ocena z kontuzjami daje ponad 12 pkt proc. mniej niż kursy;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
-import contextlib, importlib.util, io, json, math, os, re, sys, urllib.request
+import contextlib, csv, importlib.util, io, json, math, os, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -154,14 +156,38 @@ def sprawdz(W, S):
         print('  Sprawdzanie: %s, typów %d, powinno wejść %.1f, weszło %d, poprawka szans x%.3f' % (n, *W['K'][n]))
 
 
-def popraw(W, KO, q, sp, mk):
+def trafnosc(kod, H, A, h, a, t, C={}):
+    """Jak często linia rożnych, celnych albo kartek weszła w tym sezonie: [(trafione, mecze) gospodarza u siebie, (trafione, mecze) gościa na wyjeździe]; przy typie na jedną drużynę tylko jej mecze"""
+    m = re.match(r'(?:(.+): )?(powyżej|poniżej) ([\d,]+) (rzutów rożnych|kartek|celnych strzałów|gola)$', t, re.I)
+    obie = {'Obie drużyny strzelą': 1, 'Nie obie strzelą': 0, 'Nie obie drużyny strzelą': 0}.get(t)
+    if not m and obie is None: return []
+    if kod not in C:
+        try: C[kod] = list(csv.DictReader(open(os.path.join(HERE, '..', 'kursy', 'fd', 'mmz4281_2627_%s.csv' % kod), encoding='utf-8-sig', errors='replace')))
+        except OSError: C[kod] = []
+    if obie is not None:
+        S = lambda n, kol: [min(int(r['FTHG']), int(r['FTAG'])) > 0 for r in C[kod] if r.get(kol) == n and (r.get('FTHG') or '').isdigit() and (r.get('FTAG') or '').isdigit()]
+        return [(sum(v == bool(obie) for v in V), len(V)) for V in (S(H, 'HomeTeam'), S(A, 'AwayTeam'))]
+    K = {'r': (('HC',), ('AC',)), 'c': (('HST',), ('AST',)), 'k': (('HY', 'HR'), ('AY', 'AR')), 'g': (('FTHG',), ('FTAG',))}[m[4][0].lower()]; x = num(m[3]); out = []
+    for n, kol, me in ((H, 'HomeTeam', h), (A, 'AwayTeam', a)):
+        if m[1] and m[1] != me: continue
+        V = []
+        for r in C[kod]:
+            if r.get(kol) != n: continue
+            try: q = [sum(float(r[c]) for c in L) for L in K]
+            except (KeyError, ValueError, TypeError): continue
+            V.append(((q[0] if kol[0] == 'H' else q[1]) if m[1] else sum(q)) > x)
+        out.append((sum(v == (m[2].lower() == 'powyżej') for v in V), len(V)))
+    return out
+
+
+def popraw(W, KO, q, sp, mk, zle2=()):
     """Zapisuje najlepsze typy do sprawdzania, odrzuca typy przez kontuzje i poprawia szanse rodzajów, które wchodzą za rzadko"""
     N = {}
     for _, O in mk:
         for t, o, p in O:
             n = kat(sp, t)
             if p >= .4 and o * p >= .97 and (n not in N or o * p > N[n][1] * N[n][2]): N[n] = [t, o, p, None]
-    zle = KO.get(q, {}).get('odrzuc', []); out = [[n, [[t, o, round(p * W['K'].get(kat(sp, t), [0, 0, 0, 1])[3], 3)] for t, o, p in O if t not in zle]] for n, O in mk]
+    zle = KO.get(q, {}).get('odrzuc', []); out = [[n, [[t, o, round(p * W['K'].get(kat(sp, t), [0, 0, 0, 1])[3], 3)] for t, o, p in O if t not in zle and t not in zle2]] for n, O in mk]
     return [x for x in out if x[1]], N
 
 
@@ -284,7 +310,7 @@ def main():
             g = None
             if SBK[n]:
                 A_, B_ = ({'S': pi.macierz(*z), 'w': pi.x12(pi.macierz(*z))[0], 'st': None} for z in (w['k'][0], SBK[n][2])); g = lambda t, A_=A_, B_=B_: szansa_f(t, h, a, A_) - szansa_f(t, h, a, B_)
-            mk, NP = popraw(W, KO, k(m), 'f', rynki(m, lambda t: szansa_f(t, h, a, w), g)); txt = tekst_f(m, w, mk)
+            RY = rynki(m, lambda t: szansa_f(t, h, a, w), g); slabe = {t for _, O in RY for t, _, _ in O if any(n_ >= 7 and w_ < n_ / 2 for w_, n_ in trafnosc(c, n[2], n[3], h, a, t))}; mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); txt = tekst_f(m, w, mk)
             if k(m) in KO: txt.insert(1, tekst_k(k(m), KO[k(m)]))
             wiele = any(z['HomeTeam'] == w['on'][0] and z['AwayTeam'] == w['on'][1] and pi.z_kursow(z) for z in NAD)
             if wiele or m['dk']: txt.insert(2, 'Szanse na wynik i gole to %s.' % ('średnia z kursów wielu bukmacherów' if wiele else 'średnia z kursów Superbetu i DraftKings'))
@@ -320,7 +346,7 @@ def main():
             if R: a -= R[0][0] + R[0][1] / 2; b -= R[1][0] + R[1][1] / 2
             rz, su = a - b, a + b; lsb = linia_sb(m); dk = DK.get((H, Y, c.astimezone(timezone.utc).strftime('%Y-%m-%dT%H'))); q = round(100 * phi(rz / SR)); l = dict(m['lic'] or {}); l['wl'] = [q, 100 - q]
             if not dk: print('  bez linii DraftKings:', m['h'], '–', m['a'])
-            mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), (lambda t: szansa_b(t, m['h'], m['a'], *dk) - szansa_b(t, m['h'], m['a'], *lsb)) if dk else None); mk, NP = popraw(W, KO, k(m), 'b', mk); zapis(k(m), NP)
+            mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), (lambda t: szansa_b(t, m['h'], m['a'], *dk) - szansa_b(t, m['h'], m['a'], *lsb)) if dk else None); slabe = {t for _, O in mk for t, _, p_ in O if 'pkt w meczu' not in t and (szansa_b(t, m['h'], m['a'], rz, su) or p_) < p_ - .12}; mk, NP = popraw(W, KO, k(m), 'b', mk, slabe); zapis(k(m), NP)
             W['A'][k(m)] = {'lic': l, 'mk': mk, 'text': tekst_b(m, rz, su, R, dk, lsb, mk), 'wlk': 1 if R else 0}; print('  %s – %s: DraftKings %s, Superbet %s, własna %.1f/%.0f' % (m['h'], m['a'], dk, lsb, rz, su))
     s = zap(); r = tas.run_js(off(s), now, KUPONY)
     for b in r['out']:
