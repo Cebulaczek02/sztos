@@ -197,6 +197,8 @@ Przy każdej aktualizacji uruchom `python3 tenis.py` (bez `-I`, potrzebuje openp
 
 ## Wnioski z rozliczeń
 
+- 29.12.2026, 18:30: w trybie Claude zdjęte przed meczami typy, których linia rzadko wchodziła w tym sezonie (Burnley ponad 5,5 rożnych u siebie 2 z 11, Benfica poniżej 10,5 rożnych 1 z 7, Barnsley 3 z 10, Swansea 4 z 11). `wlasne.py` robi to teraz sam (`trafnosc`), także dla goli i „obie strzelą”. Zasada nie jest jeszcze sprawdzona na historii: ocenić po ok. 100 typach. Sprawdzaj też sędziego (kartki) i dopisuj odrzucone typy do `../kursy/kontuzje-off.json`. Kurs 2 w trybie Claude tylko przy szansie razy kurs od 1. `tenis.py` i `sporty.py` uruchamiaj bez `-I`.
+
 Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `nauka.py`, który porównuje zakładane szanse z wynikami i zapisuje poprawki w bloku `/*NAU*/` (od następnego dnia; bloku nie edytuj ręcznie). Przeczytaj jego raport i:
 - uwzględnij go w nowych analizach (np. gdy gospodarze NBA wypadają gorzej od naszych przewidywań, ostrożniej licz przewagę parkietu);
 - po głównej aktualizacji sprawdź 1–3 typy, które przegrały: czy powodem były dane, których zabrakło (kontuzja, rotacja, zmęczenie), czy zwykły pech. Wniosek dopisz tu z datą tylko wtedy, gdy powtarza się w co najmniej 3 meczach. Jeden przegrany mecz to nie wniosek;
