@@ -182,6 +182,8 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 
 ## Zakładki NFL, Hokej i Tenis (od 28.12.2026)
 
+**Od 30.12.2026 NFL i tenis liczą się do Statystyk (polecenie właściciela: „Tenis i NFL do statystyk”).** W widoku „Wszystko” ich rozliczone typy i kupony dnia wchodzą do „Kupony dnia”, „Pojedyncze typy”, „W czym jesteśmy dobrzy”, kolumny „Weszło” i śledzenia kursów, w obu trybach tak samo. Balans, stawki i kwoty zostają bez zmian. Hokej jest dalej osobno, bo właściciel go nie wymienił. Listę sportów trzyma `STX` w aplikacji. Typ z kuponu liczy się raz, nawet gdy jest w kilku kuponach, a kupon dopiero po końcu wszystkich jego meczów.
+
 **Układ jak w piłce (polecenie właściciela z 29.12.2026):** `python3 sporty.py` (bez `-I`) uruchamiaj po `tenis.py` i `nhl.py`, a przed `nfl.py`. Dodaje każdy mecz NFL, NHL i dużych turniejów tenisa z oferty na 7 dni z analizą, rozlicza je i układa kupony dnia 2, 5 i 10 (na niby, poza balansem). Zasady są w opisie skryptu. Przed uruchomieniem sprawdź wiadomości o kontuzjach i rozgrywających i popraw `../sporty-notatki.json` (usuń nieaktualne). Porównuj wiadomości z danymi: przy Rune artykuł mówił o powrocie po 11 miesiącach, a dane pokazały, że gra od września. Dane: `../sporty.json`, loga: `../sporty-loga.json`; do aplikacji wpisuje je `nfl.py` (`SPO.x`), a widok rysuje `nowe(g)`.
 
 Przy każdej aktualizacji po `tenis.py` uruchom `python3 -I nfl.py ../index.html`: rozlicza typy (ESPN), dodaje nowe, układa kupon NFL (kurs 1,90–3,00), odświeża kontuzje i wpisuje blok `/*SPO*/` razem z typami tenisowymi. Bloku nie edytuj ręcznie. **Drużynę wybiera nasza analiza, a nie kurs** (właściciel: „stawiamy na nasze analizy, nie na faworytów”); zasada i test są w opisie `nfl.py`. To próba: nie wchodzi do balansu ani kuponów dnia. Kolejny sport dodawaj dopiero po sprawdzeniu na dawnych wynikach.
@@ -258,7 +260,7 @@ Dane sprzedawcy i adres serwera zamówień są w `oferta.json` (plik publiczny, 
 - **`python3 -I sklady.py ../index.html`** gdy jakiś mecz zaczyna się w ciągu 100 minut: oficjalne składy Premier League, stali zawodnicy poza składem, strzelcy z kuponów, kontuzje NBA. Uwzględnij to w kuponach jeszcze nieułożonych i w opisie meczu. Postawionych kuponów nie zmieniaj.
 - **`python3 -I braki.py`** przy każdej aktualizacji z meczami NBA w ciągu 36 godzin: ile punktów kosztują braki i które wiadomości są NOWE. Sam wpływ braków jest już w kursie tuż przed meczem (test w opisie pliku), więc szans z góry nie poprawiaj; sprawdź tylko, czy kurs zareagował na nową wiadomość.
 - **Inne sporty (NFL, tenis i kolejne) są tylko na pełny kod** (właściciel, 28.12): przycisk, strona, blok `/*SPO*/` i kod są w `/*ADM*/`.
-- W Statystykach „ile weszło” liczą się tylko kupony dnia. Tasiemki, bonusy i łamaki nie (tasiemki mają własny przycisk).
+- W Statystykach „ile weszło” liczą się tylko kupony dnia (piłka, koszykówka, a od 30.12.2026 także NFL i tenis). Tasiemki, bonusy i łamaki nie (tasiemki mają własny przycisk).
 - 28.12, 14:40: na polecenie właściciela kurs 5 NBA z 29.12 zmieniony przed meczami (wypadła wygrana Raptors, kurs wzrósł z 1,42 do 1,50). Przy 3 typach po ok. 1,68 szansa była większa niż przy 6 krótkich (17,7% i 14,6%), bo marża bierze się od każdego typu.
 - **Zakładka „📊 Statystyki” jest tylko na pełny kod** (decyzja właściciela). Kod, styl i dane są w blokach `/*ADM*/`, a `make_client.py` i `make_demo.py` przerywają budowanie, gdyby zostały w innej wersji. Nie przenoś jej poza te bloki bez jego zgody.
 
