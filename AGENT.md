@@ -265,3 +265,5 @@ Aplikacja sama pobiera wyniki z ESPN (`lvPoll`, co 30 s, tylko gdy jest otwarta 
 - Składy wyjściowe sprawdzone na 2015 meczach: dla rożnych nic nie dają, dla celnych ok. 3%, dla goli nic pewnego, więc nie ma ich w obliczeniach.
 - Podawaj użytkownikowi wyniki obu trybów obok siebie. Tryb OFF startuje 28.12.2026; wnioski dopiero po ok. 200 typach.
 - Bloków `/*ADM*/` muszą zostać dokładnie 3, a `const WLA=`, `sztosTryb` i `trybbtn` nie mogą wyjść do wersji klienta (pilnują tego make_client.py i make_demo.py).
+
+- **Kurs 2 od 29.12.2026 (właściciel, oba tryby):** szansa ma być wyraźnie ponad 50%. `dayTwo` w aplikacji: jeden typ albo dwa z różnych meczów, łączny kurs 1,65–2,10, największa szansa, co najmniej 53–55%. Gdy szansa razy kurs jest poniżej 1, stawka minimalna 50 zł.
