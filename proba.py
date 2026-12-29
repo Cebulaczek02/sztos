@@ -82,7 +82,7 @@ def main():
     if nowe:
         a = "bc=N?dayBest:bestCoupon"; assert s.count(a) == 1
         js = ";{const OUT=[];for(const [sp,d] of %s){const A=(sp==='b'?BK:M).filter(m=>m.an&&m.d===d);if(!A.length||A.some(m=>kick(m)<=NOWT()))continue;for(let i=BETS.length-1;i>=0;i--)if(BETS[i].typ==='d'&&BETS[i].d===d&&BETS[i].sp===sp)BETS.splice(i,1);for(const T of TD){const L=dayLegs(A,T);if(L&&L.length)OUT.push(['d|'+sp+'|'+d+'|'+T,L.map(l=>[sp,l.x.d,l.x.time,l.x.l||'NBA',l.x.h,l.x.a,l.t,l.o,l.p,l.sb||0])])}}print('@@'+JSON.stringify(OUT))}" % json.dumps(sorted({(app[i]['sp'], app[i]['d']) for i in nowe}))
-        for i, L in tas.run_js(s.replace(a, "bc=dayShort").replace("function dayBest(gr,T)", KROTKI + "function dayBest(gr,T)"), now, js):
+        for i, L in tas.run_js(s.replace(a, "bc=dayShort").replace("function dayBest(gr0,T)", KROTKI + "function dayBest(gr0,T)"), now, js):
             if i in nowe:
                 B[i] = {'L': L, 'kiedy': now.strftime('%d.%m, %H:%M')}; o, p = kursy(L); print('PRÓBA', i, 'typów', len(L), 'kurs %.2f szansa %.0f%%' % (o, p * 100), [(x[4], x[6], x[7]) for x in L])
         dni = sorted({app[i]['d'] for i in nowe if app[i]['sp'] == 'f'})
