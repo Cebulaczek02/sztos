@@ -16,7 +16,7 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
 - czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
-- kurs 2 (od 29.12, życzenie użytkownika): szansa ma być wyraźnie ponad 50%, więc łączny kurs może wynosić 1,65–2,10 i liczy się największa szansa (dayTwo w aplikacji: co najmniej 53% przy typach opłacalnych albo 55%, gdy szansa razy kurs daje od 0,96; wtedy stawka minimalna);
+- kurs 2 (od 29.12, 09:50, życzenie użytkownika): łączny kurs 1,90–2,20 (gdy się nie da: 1,85–2,30), jeden typ albo dwa z różnych meczów, szansa co najmniej 50% (dayTwo w aplikacji: najpierw typy opłacalne, potem z szansą razy kurs od 0,96; wtedy stawka minimalna). Gdy nic nie pasuje, kuponu nie ma;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
 import contextlib, importlib.util, io, json, math, os, re, sys, urllib.request
@@ -240,7 +240,7 @@ def draftkings(dni):
 
 MECZE = """;print('@@'+JSON.stringify([...M,...BK].filter(m=>m.an&&m.lm&&kick(m)>NOWT()).map(m=>({sp:m.sp||'f',d:m.d,time:m.time,l:m.l,h:m.h,a:m.a,lm:m.lm,lic:m.lic,text:m.text}))))"""
 KUPONY = """;{const N=NOWT(),S=bal(),has=new Set(BETS.map(b=>b.id)),out=[],days={};let free=S.B-S.play;for(const m of [...M,...BK])if(m.an&&m.mk){const k=(m.sp||'f')+'|'+m.d;(days[k]=days[k]||[]).push(m)}
-for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*(k===2?.82:.9))continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
+for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N))continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*(k===2?.92:.9))continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
 out.push({id,typ:'d',sp,d,k,st,mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,1])})}}
 print('@@'+JSON.stringify({out,B:S.B,play:S.play,won:S.won,n:S.done.length}))}"""
 SPR = ";print('@@'+JSON.stringify(Object.entries(WLA.P||{}).map(([k,x])=>{const [d,h,a]=k.split('|'),m=[...M,...BK].find(m=>m.d===d&&m.h===h&&m.a===a);return [k,m?legHit({t:x[0],o:x[1],x:m}):null]}).filter(x=>x[1]===true||x[1]===false)))"
