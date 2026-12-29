@@ -17,6 +17,7 @@ import csv, importlib.util, io, itertools, json, math, os, re, sys, urllib.reque
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+KUPONY = False  # od 29.12.2026 kupony dnia układa sporty.py; stare zostają w historii
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 'nfl'); PLIK = os.path.join(D, 'typy.json')
 PL, NY = ZoneInfo('Europe/Warsaw'), ZoneInfo('America/New_York')
 MIN_P, MIN_R, MIN_A, MIN_K = .55, .06, .65, 1.15
@@ -117,6 +118,17 @@ def opis(R, INJ, r, f, u, p, e, now):
     return T, B
 
 
+def wszystkie():
+    """Mecze i kupony dnia z sporty.py: bez pól potrzebnych tylko do liczenia; rynki tylko te najciekawsze"""
+    f = os.path.join(HERE, '..', 'sporty.json')
+    if not os.path.exists(f): return {'m': [], 'k': [], 'l': {}}
+    S = json.load(open(f, encoding='utf-8')); lo = json.load(open(os.path.join(HERE, '..', 'sporty-loga.json'), encoding='utf-8')); M = []
+    for m in S['m']:
+        K = [x for x in m['mk'] if x[2] >= .5]
+        M.append({k: v for k, v in dict(m, mk=sorted(K, key=lambda x: -x[1] * x[2])[:8]).items() if k not in ('D', 'W', 'nie')})
+    n = {x for m in M for x in (m['h'], m['a'])}; return {'m': M, 'k': S['k'], 'l': {k: v for k, v in lo.items() if k in n}, 'kiedy': S['kiedy']}
+
+
 def main():
     if '--test' in sys.argv: return test()
     now = datetime.now(PL); os.makedirs(D, exist_ok=True); S = json.load(open(PLIK, encoding='utf-8')) if os.path.exists(PLIK) else {'typy': [], 'kupony': []}
@@ -150,13 +162,13 @@ def main():
         for c in itertools.combinations([b for b in W if b['id'] not in uz], n):
             o, p = math.prod(b['o'] for b in c), math.prod(b['p'] for b in c)
             if 1.9 <= o <= 3 and (not best or o * p > best[0] * best[1]): best = (o, p, c)
-    if best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
+    if KUPONY and best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
         S['kupony'].append({'ids': [b['id'] for b in best[2]], 'o': round(best[0], 2), 'p': round(best[1], 3), 'kiedy': now.strftime('%d.%m, %H:%M')}); print('KUPON kurs %.2f szansa %.0f%%: %s' % (best[0], best[1] * 100, ', '.join(b['typ'] for b in best[2])))
     json.dump(S, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if len(sys.argv) > 1:
         f = os.path.join(HERE, '..', 'tenis', 'typy.json'); TE = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else []
         f = os.path.join(HERE, '..', 'nhl', 'typy.json'); H = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {'typy': [], 'kupony': []}
-        w = json.dumps({'kiedy': now.strftime('%d.%m, %H:%M'), 'nfl': S['typy'], 'kup': S['kupony'], 'ten': TE, 'nhl': H['typy'], 'kuph': H['kupony']}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+        w = json.dumps({'kiedy': now.strftime('%d.%m, %H:%M'), 'nfl': S['typy'], 'kup': S['kupony'], 'ten': TE, 'nhl': H['typy'], 'kuph': H['kupony'], 'x': wszystkie()}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
         s = open(sys.argv[1], encoding='utf-8').read(); x = RX.search(s); open(sys.argv[1], 'w', encoding='utf-8').write(s[:x.start()] + '/*SPO*/const SPO=' + w + ';/*SPOEND*/' + s[x.end():])
     Z = [b for b in S['typy'] if b['r'] in (0, 1)]; print('NFL: typów %d, rozliczone %d, weszło %d%s' % (len(S['typy']), len(Z), sum(b['r'] for b in Z), ', z 100 zł wraca %.0f zł' % (100 * sum(b['r'] * b['o'] for b in Z) / len(Z)) if Z else ''))
 

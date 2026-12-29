@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+KUPONY = False  # od 29.12.2026 kupony dnia układa sporty.py; stare zostają w historii
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 'nhl'); PL = ZoneInfo('Europe/Warsaw'); PROG = .99
 lg = lambda p: math.log(p / (1 - p)); sg = lambda z: 1 / (1 + math.exp(-z)); dec = lambda x: 1 + x / 100 if x > 0 else 1 - 100 / x; czas = lambda d: datetime.fromisoformat(d.replace('Z', '+00:00'))
 
@@ -125,7 +126,7 @@ def main():
         for c in itertools.combinations(C, n):
             o, p, v = math.prod(b['o'] for b in c), math.prod(b['p'] for b in c), math.prod(b['elo'] * b['o'] for b in c)
             if 1.9 <= o <= 4 and (not best or v > best[2]): best = (o, p, v, c)
-    if best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
+    if KUPONY and best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
         S['kupony'].append({'ids': [b['id'] for b in best[3]], 'o': round(best[0], 2), 'p': round(best[1], 3), 'kiedy': now.strftime('%d.%m, %H:%M')}); print('KUPON NHL kurs %.2f szansa %.0f%%: %s' % (best[0], 100 * best[1], ', '.join(b['typ'] for b in best[3])))
     json.dump(S, open(ft, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); Z = [b for b in S['typy'] if b['r'] in (0, 1)]
     print('NHL: typów %d, rozliczone %d, weszło %d%s' % (len(S['typy']), len(Z), sum(b['r'] for b in Z), ', z 100 zł wraca %.0f zł' % (100 * sum(b['r'] * b['o'] for b in Z) / len(Z)) if Z else ''))

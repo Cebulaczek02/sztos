@@ -95,7 +95,7 @@ def rynki(m, f, g=None):
     return out
 
 
-gx = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30))
+gx = lambda u: json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=30).read() or b'{"events": []}')  # ESPN bywa, że zwraca pustą odpowiedź
 dzies = lambda x: None if x in (None, 'OFF', '') else 2. if x == 'EVEN' else 1 + (float(x) / 100 if float(x) > 0 else 100 / -float(x))
 
 
