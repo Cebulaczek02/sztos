@@ -6,7 +6,7 @@
 
 Każda drużyna ma siłę ataku i obrony względem ligi, z poprawką na siłę rywali. Nowsze mecze ważą więcej.
 NBA: do tego własny parkiet i mecz dzień po dniu. Piłka: liczy pilka.py (xG, strzały, rożne, kartki i kursy z dwóch sezonów).
-Skrypt nie zna kontuzji, składów ani motywacji. To punkt wyjścia do analizy, a nie gotowy typ. Z dopiskiem --wpisz zapisuje w analizach kartę „Dokładne liczby”.
+Tabelę, stawkę meczu, następny mecz i przewidywany skład dodaje tabela.py (karta „O co grają”), ale szans nie zmieniają. Kontuzji skrypt nie zna. To punkt wyjścia do analizy, a nie gotowy typ. Z dopiskiem --wpisz zapisuje w analizach kartę „Dokładne liczby”.
 """
 import gzip, importlib.util, json, math, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -205,6 +205,10 @@ def main():
                 ln, su = z_linii(mk, h, a) if mk else (None, None); o = lambda x: next((round((k - g[0]).total_seconds() / 86400) for g in reversed(G) if x in g[1:3]), None)
                 W['|'.join((d, h, a))] = {'l': ln, 'su': su, 'd': [bilans(G, H, k, 1), bilans(G, Y, k, 2)], 'f': [bilans(G, x, k, ile=10) for x in (H, Y)], 'r': [[round(M[q][x], 1) for q in 'AD'] for x in (H, Y)], 'o': [o(H), o(Y)], 'dane': now.strftime('%d.%m')}
                 R = [g for g in G if g[0] < k][-200:]; x = W['|'.join((d, h, a))]; x['wl'] = [round(100 * p), 100 - round(100 * p)]; x['kl'] = klucze_nba(x, h.strip(), a, bh, ba, sum(g[3] + g[4] for g in R) / len(R))
+                tb = pilka.tabela.karta_nba(h.strip(), a, k.replace(tzinfo=None), now)
+                if tb:
+                    x['tab'] = tb
+                    for z in tb['t']: print('      stawka:', *z)
                 for z in x['kl']: print('      klucz:', z)
                 if ln is not None: print('      linia Superbetu: gospodarze %+.1f, suma %s' % (ln, su))
             for n, z in ((h, H), (a, Y)): print('      %s: atak %+.1f, obrona %+.1f; ostatnie: %s' % (n, M['A'][z], M['D'][z], forma(G, z)))

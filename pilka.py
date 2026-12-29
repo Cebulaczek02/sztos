@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import pogoda
+import pogoda, tabela
 
 LIGI = {'E0': 'Premier League', 'SP1': 'La Liga', 'I1': 'Serie A', 'D1': 'Bundesliga', 'F1': 'Ligue 1'}
 URL = 'https://football-data.co.uk/'
@@ -282,11 +282,17 @@ def raport(L, now, wynik=None):
         if wynik is not None:
             x = wynik['|'.join((d, h, a))] = liczby(G[k], H, Y, S, st, r, datetime.strptime(d, '%Y-%m-%d')); pg = pogoda.pogoda(H, d, t)
             if pg: x['pog'] = pg; print('      pogoda: %d°C, deszcz %.1f mm, wiatr %d km/h, porywy %d, średni wiatr z doby %d' % tuple(pg[z] for z in 'trwgd'), '<<< SILNY WIATR' if pg['d'] >= pogoda.WIATR else '')
+            tb = tabela.karta(k, G[k], H, Y, h.strip(), a, datetime.strptime(d + t, '%Y-%m-%d%H:%M'), teraz)
+            if tb:
+                x['tab'] = tb
+                for z in tb['t']: print('      stawka:', z[0], '|', z[1], '|', z[2], z[3])
+                for n_, z in zip((h, a), tb.get('xi', ())): print('      skład (przewidywany):', n_, '|', z)
             x['kl'] = klucze(x, h.strip(), a, H, Y, w, lam, st, Z[k], G[k], frozenset((H, Y)) in DERBY, sed); x['_st'] = [['Gole'] + [round(z, 2) for z in lam]] + [[n] + [round(z, 1) for z in v] for n, v in st.items()]
             # to samo w całości na własnych liczbach (tryb OFF, wlasne.py)
             lw = wlasna(Z[k], H, Y, x['o']); SW = macierz(*lw); ww, uw = x12(SW); sw = staty(Z[k], H, Y, lw, ww, sed); fw = ww.index(max(ww)) if max(ww) >= .5 else None
             y = liczby(G[k], H, Y, SW, sw, r, datetime.strptime(d, '%Y-%m-%d')); y['wl'] = [round(100 * z) for z in ww] + [round(100 * uw)]
             if pg: y['pog'] = pg
+            if tb: y['tab'] = tb
             y['kl'] = [z.replace('Kursy zapowiadają', 'Moje liczby zapowiadają') for z in klucze(y, h.strip(), a, H, Y, ww, lw, sw, Z[k], G[k], frozenset((H, Y)) in DERBY, sed)]
             x['_w'] = {'k': (lam, w, o25), 'on': (H, Y), 'lic': y, 'S': SW, 'w': ww, 'lam': lw, 'st': sw, 's': list(max((SW[i][j], i, j) for i in range(6) for j in range(6) if fw is None or (i > j) - (i < j) == 1 - fw)[1:]),
                        'r': [[Z[k][n][q].get(t, 1) for n in ('Bramki', 'Strzały', 'Strzały celne') for q in (2, 3)] for t in (H, Y)]}
