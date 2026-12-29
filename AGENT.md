@@ -197,6 +197,7 @@ Przy każdej aktualizacji uruchom `python3 tenis.py` (bez `-I`, potrzebuje openp
 
 ## Wnioski z rozliczeń
 
+- 29.12.2026, 22:45: rożne Hull powyżej 3,5 (tryb Claude, daliśmy 61%, skończyło się na 2) to błąd oceny, nie pech: kurs, podobne mecze i sezon mówiły ok. 55%. `wlasne.py` porównuje teraz rożne, celne i kartki z co najmniej 60 meczami o podobnych kursach (`podobne`, `za_wysoka`) i odrzuca typ, gdy nasza szansa jest o ponad 5 pkt proc. wyższa, a przy typie na jedną drużynę patrzy też, na co pozwalał rywal (`trafnosc`). Pierwszy odrzucony: Brentford poniżej 5,5 rożnych 30.12 (daliśmy 57%, podobne mecze 50%, u rywali Coventry 4 z 9). Ocenić po ok. 100 typach.
 - 29.12.2026, 18:30: w trybie Claude zdjęte przed meczami typy, których linia rzadko wchodziła w tym sezonie (Burnley ponad 5,5 rożnych u siebie 2 z 11, Benfica poniżej 10,5 rożnych 1 z 7, Barnsley 3 z 10, Swansea 4 z 11). `wlasne.py` robi to teraz sam (`trafnosc`), także dla goli i „obie strzelą”. Zasada nie jest jeszcze sprawdzona na historii: ocenić po ok. 100 typach. Sprawdzaj też sędziego (kartki) i dopisuj odrzucone typy do `../kursy/kontuzje-off.json`. Kurs 2 w trybie Claude tylko przy szansie razy kurs od 1. `tenis.py` i `sporty.py` uruchamiaj bez `-I`.
 
 Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `nauka.py`, który porównuje zakładane szanse z wynikami i zapisuje poprawki w bloku `/*NAU*/` (od następnego dnia; bloku nie edytuj ręcznie). Przeczytaj jego raport i:
@@ -274,4 +275,5 @@ Aplikacja sama pobiera wyniki z ESPN (`lvPoll`, co 30 s, tylko gdy jest otwarta 
 - Podawaj użytkownikowi wyniki obu trybów obok siebie. Tryb OFF startuje 28.12.2026; wnioski dopiero po ok. 200 typach.
 - Bloków `/*ADM*/` muszą zostać dokładnie 3, a `const WLA=`, `sztosTryb` i `trybbtn` nie mogą wyjść do wersji klienta (pilnują tego make_client.py i make_demo.py).
 
+- **Kurs 2 od 29.12.2026, 22:30 (polecenie właściciela, oba tryby i zakładki NFL, Hokej, Tenis): łączny kurs kuponu dnia musi mieć co najmniej 2,10** (`K2MIN` w aplikacji, `KURSY` w `sporty.py`). Gdy się nie da, kuponu nie ma. Postawionych wcześniej nie ruszaj. Kupony meczu zostają po staremu. Poniższy opis przedziału 1,90–2,20 jest nieaktualny, reszta zasad (liczba typów, pewność typów) obowiązuje.
 - **Kurs 2 od 29.12.2026, 09:50 (właściciel, oba tryby):** kurs ma być naprawdę około 2, czyli 1,90–2,20 (nie 1,67). `dayTwo` w aplikacji: jeden typ albo dwa z różnych meczów, jak największa szansa w tym przedziale. Ja (od 10:00): 2–3 typy z różnych meczów, każdy po co najmniej 70%, a najlepiej 75–80% (`dayThree`), bez typów na jednego piłkarza; pojedynczy typ tylko, gdy meczów jest za mało; Claude: tylko przy szansie od 50%. Gdy szansa razy kurs jest poniżej 1, stawka minimalna 50 zł.

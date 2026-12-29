@@ -6,7 +6,7 @@
 Mecze: każdy z oferty Superbetu na 7 dni. Tenis tylko duże turnieje (bez ITF, UTR, challengerów i pokazówek).
 Szanse: NFL 80% kurs + 20% analiza, NHL średnia kursu i analizy, tenis z kursów (w teście dokładniejsze od rankingu). Sumy i handicapy z kursów bez marży.
 Kupony dnia (na niby, poza balansem): kurs 2, 5 i 10, jeden typ z meczu, ten sam typ najwyżej w 2 kuponach. Do 6 godzin przed pierwszym meczem dnia są wstępne i układają się od nowa, potem się nie zmieniają.
-Kurs 2: 2-3 typy, każdy co najmniej 60%; w pozostałych co najmniej 50%. Odpada: strona, której nasza analiza daje ponad 12 pkt proc. mniej niż kursy, mecz NFL z niepewnym rozgrywającym, suma, która w meczach u siebie i na wyjeździe wchodziła rzadziej niż w połowie, i mecz z wpisem `nie` w ../sporty-notatki.json.
+Kurs 2: łączny kurs co najmniej 2,10 (polecenie właściciela z 29.12, 22:30), 2-3 typy, każdy co najmniej 60%; w pozostałych co najmniej 50%. Odpada: strona, której nasza analiza daje ponad 12 pkt proc. mniej niż kursy, mecz NFL z niepewnym rozgrywającym, suma, która w meczach u siebie i na wyjeździe wchodziła rzadziej niż w połowie, i mecz z wpisem `nie` w ../sporty-notatki.json.
 Notatki z wiadomości: ../sporty-notatki.json {"nazwa drużyny albo gracza": {"t": "tekst", "nie": 1}}. Dane: ../sporty.json (poza repozytorium).
 """
 import base64, importlib.util, itertools, json, math, os, re, sys
@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__)); G = os.path.join(HERE, '..'); PLIK = os.path.join(G, 'sporty.json'); PL, UTC = ZoneInfo('Europe/Warsaw'), ZoneInfo('UTC')
-KURSY = {2: (1.9, 2.3, 3), 5: (4.5, 5.7, 4), 10: (9, 11.8, 5)}
+KURSY = {2: (2.0999, 2.5, 3), 5: (4.5, 5.7, 4), 10: (9, 11.8, 5)}
 pl = lambda x, n=1: ('%.*f' % (n, x)).replace('.', ',')
 js = lambda f, d: json.load(open(os.path.join(G, f), encoding='utf-8')) if os.path.exists(os.path.join(G, f)) else d
 

@@ -16,8 +16,9 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kontuzje w meczach z kuponów (../kursy/kontuzje-off.json, wpisywane po `--proba` i kontuzje.py): opis w analizie i odrzucone typy;
 - czerwone kartki i zmiany przez kontuzję (WLA.Z) pokazują, dlaczego typ nie wszedł. Nie zmieniają statystyk: takie mecze liczą się normalnie;
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
-- kurs 2 (od 29.12, 09:50, życzenie użytkownika): łączny kurs 1,90–2,20 (gdy się nie da: 1,85–2,30), jeden typ albo dwa z różnych meczów, szansa co najmniej 50% (dayTwo w aplikacji: od 29.12, wieczór: tylko typy z szansą razy kurs od 1). Gdy nic nie pasuje, kuponu nie ma;
-- od 29.12, wieczór: rożne, celne, kartki i suma goli (także „obie strzelą”) odpadają, gdy ta linia weszła w tym sezonie w mniej niż połowie co najmniej 7 meczów (gospodarz u siebie, gość na wyjeździe). Zasada z listy 100 punktów, jeszcze niesprawdzona na historii;
+- kurs 2 (od 29.12, 22:30, polecenie użytkownika): łączny kurs co najmniej 2,10 (do 2,30, a gdy się nie da, do 2,50), jeden typ albo dwa z różnych meczów, szansa co najmniej 45%, tylko typy z szansą razy kurs od 1 (dayTwo w aplikacji). Gdy nic nie pasuje, kuponu nie ma;
+- od 29.12, wieczór: rożne, celne, kartki i suma goli (także „obie strzelą”) odpadają, gdy ta linia weszła w tym sezonie w mniej niż połowie co najmniej 7 meczów (gospodarz u siebie, gość na wyjeździe). Zasada z listy 100 punktów, jeszcze niesprawdzona na historii. Od 22:45 przy typie na jedną drużynę liczy się też, na co pozwalał rywal;
+- od 29.12, 22:45 (wniosek z rożnych Hull: daliśmy 61%, a w podobnych meczach wchodziło ok. 55%): rożne, celne i kartki odpadają, gdy nasza szansa jest ponad 5 pkt proc. wyższa niż w co najmniej 60 meczach z podobnymi kursami (dwa sezony, najpierw ta sama liga);
 - od 29.12, wieczór: w NBA odpada strona, której nasza ocena z kontuzjami daje ponad 12 pkt proc. mniej niż kursy;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
 """
@@ -157,7 +158,7 @@ def sprawdz(W, S):
 
 
 def trafnosc(kod, H, A, h, a, t, C={}):
-    """Jak często linia rożnych, celnych albo kartek weszła w tym sezonie: [(trafione, mecze) gospodarza u siebie, (trafione, mecze) gościa na wyjeździe]; przy typie na jedną drużynę tylko jej mecze"""
+    """Jak często linia rożnych, celnych albo kartek weszła w tym sezonie: [(trafione, mecze) gospodarza u siebie, (trafione, mecze) gościa na wyjeździe]; przy typie na jedną drużynę: jej mecze i to, na co pozwalał rywal"""
     m = re.match(r'(?:(.+): )?(powyżej|poniżej) ([\d,]+) (rzutów rożnych|kartek|celnych strzałów|gola)$', t, re.I)
     obie = {'Obie drużyny strzelą': 1, 'Nie obie strzelą': 0, 'Nie obie drużyny strzelą': 0}.get(t)
     if not m and obie is None: return []
@@ -169,15 +170,46 @@ def trafnosc(kod, H, A, h, a, t, C={}):
         return [(sum(v == bool(obie) for v in V), len(V)) for V in (S(H, 'HomeTeam'), S(A, 'AwayTeam'))]
     K = {'r': (('HC',), ('AC',)), 'c': (('HST',), ('AST',)), 'k': (('HY', 'HR'), ('AY', 'AR')), 'g': (('FTHG',), ('FTAG',))}[m[4][0].lower()]; x = num(m[3]); out = []
     for n, kol, me in ((H, 'HomeTeam', h), (A, 'AwayTeam', a)):
-        if m[1] and m[1] != me: continue
         V = []
         for r in C[kod]:
             if r.get(kol) != n: continue
             try: q = [sum(float(r[c]) for c in L) for L in K]
             except (KeyError, ValueError, TypeError): continue
-            V.append(((q[0] if kol[0] == 'H' else q[1]) if m[1] else sum(q)) > x)
+            V.append(((q[0] if (kol[0] == 'H') == (m[1] == me) else q[1]) if m[1] else sum(q)) > x)
         out.append((sum(v == (m[2].lower() == 'powyżej') for v in V), len(V)))
     return out
+
+
+def podobne(G, kod, ph, pa, po, C={}):
+    """Rozegrane mecze z podobnymi kursami (szanse gospodarzy, gości i na ponad 2,5 gola do 5 pkt proc. obok): najpierw ta sama liga, a gdy jest ich mniej niż 60, podobne ligi"""
+    TOP = ('E0', 'D1', 'I1', 'SP1', 'F1')
+    if not C:
+        def f(r, *K):
+            for x in K:
+                try: v = float(r.get(x) or 0)
+                except ValueError: continue
+                if 1 < v < 40: return v
+        for c, R_ in G.items():
+            C[c] = []
+            for r in R_:
+                o = [f(r, 'Avg' + x, 'B365' + x) for x in 'HDA']; g = [f(r, 'Avg' + x, 'B365' + x) for x in ('>2.5', '<2.5')]
+                if all(o) and all(g): t = sum(1 / x for x in o); C[c].append((1 / o[0] / t, 1 / o[2] / t, g[1] / sum(g), r))
+    for L, d in ((C.get(kod, []), .05), (C.get(kod, []), .07), ([x for c in C if (c in TOP) == (kod in TOP) for x in C[c]], .05)):
+        V = [r for h, a, g, r in L if abs(h - ph) < d and abs(a - pa) < d and abs(g - po) < d]
+        if len(V) >= 60: return V
+    return []
+
+
+def za_wysoka(V, h, t, p):
+    """Czy szansa typu na rożne, celne albo kartki jest ponad 5 pkt proc. wyższa niż w podobnych meczach (V)"""
+    m = re.match(r'(?:(.+): )?(powyżej|poniżej) ([\d,]+) (rzutów rożnych|kartek|celnych strzałów)$', t, re.I); T = []
+    if not m: return False
+    K = {'r': (('HC',), ('AC',)), 'c': (('HST',), ('AST',)), 'k': (('HY', 'HR'), ('AY', 'AR'))}[m[4][0].lower()]
+    for r in V:
+        try: q = [sum(float(r[c]) for c in L) for L in K]
+        except (KeyError, ValueError, TypeError): continue
+        T.append(((q[0] if m[1] == h else q[1]) if m[1] else sum(q)) > num(m[3]))
+    return len(T) >= 60 and p > sum(v == (m[2].lower() == 'powyżej') for v in T) / len(T) + .05
 
 
 def popraw(W, KO, q, sp, mk, zle2=()):
@@ -310,7 +342,10 @@ def main():
             g = None
             if SBK[n]:
                 A_, B_ = ({'S': pi.macierz(*z), 'w': pi.x12(pi.macierz(*z))[0], 'st': None} for z in (w['k'][0], SBK[n][2])); g = lambda t, A_=A_, B_=B_: szansa_f(t, h, a, A_) - szansa_f(t, h, a, B_)
-            RY = rynki(m, lambda t: szansa_f(t, h, a, w), g); slabe = {t for _, O in RY for t, _, _ in O if any(n_ >= 7 and w_ < n_ / 2 for w_, n_ in trafnosc(c, n[2], n[3], h, a, t))}; mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); txt = tekst_f(m, w, mk)
+            RY = rynki(m, lambda t: szansa_f(t, h, a, w), g); slabe = {t for _, O in RY for t, _, _ in O if any(n_ >= 7 and w_ < n_ / 2 for w_, n_ in trafnosc(c, n[2], n[3], h, a, t))}
+            S_ = pi.macierz(*w['k'][0]); V = podobne(G, c, w['k'][1][0], w['k'][1][2], 1 - sum(S_[i][j] for i in range(3) for j in range(3 - i))); za = {t for _, O in RY for t, o, p_ in O if o * p_ >= .98 and za_wysoka(V, h, t, p_)}; slabe |= za
+            if PROBA and za: print('  za wysoka szansa (podobnych meczów %d):' % len(V), h, '–', a, sorted(za)[:6])
+            mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); txt = tekst_f(m, w, mk)
             if k(m) in KO: txt.insert(1, tekst_k(k(m), KO[k(m)]))
             wiele = any(z['HomeTeam'] == w['on'][0] and z['AwayTeam'] == w['on'][1] and pi.z_kursow(z) for z in NAD)
             if wiele or m['dk']: txt.insert(2, 'Szanse na wynik i gole to %s.' % ('średnia z kursów wielu bukmacherów' if wiele else 'średnia z kursów Superbetu i DraftKings'))
