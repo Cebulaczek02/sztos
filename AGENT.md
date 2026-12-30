@@ -107,6 +107,7 @@ Ma pierwszeństwo przed starszym opisem „Praca z plikiem” i „Tryby zadań�
   Mecz z dużą liczbą niewiadomych dostaje `note` z wyjaśnieniem zamiast analizy.
 - `s` = przewidywany wynik (z ratingów ofensywy/defensywy i tempa, z korektą na kontuzje i back-to-back), `ph` = szansa gospodarza.
 - Raport kontuzji NBA zmienia się do ok. 30 min przed meczem: tryb przedmeczowy powinien go sprawdzić.
+  Oficjalny raport to PDF co 15 minut (czas nowojorski): `https://ak-static.cms.nba.com/referee/injury/Injury-Report_RRRR-MM-DD_GG_MMAM.pdf`; tekst wyciąga `swift "../kursy/pdf.swift" PLIK.pdf`. Gdy najnowszy zwraca 403, weź poprzedni.
 
 ## Standard analizy: własna analiza, nie przepisywanie zapowiedzi
 
@@ -189,7 +190,9 @@ Przy każdej aktualizacji oceniaj drużyny na nowo, nie kopiuj wczorajszych opin
 Przy każdej aktualizacji po `tenis.py` uruchom `python3 -I nfl.py ../index.html`: rozlicza typy (ESPN), dodaje nowe, układa kupon NFL (kurs 1,90–3,00), odświeża kontuzje i wpisuje blok `/*SPO*/` razem z typami tenisowymi. Bloku nie edytuj ręcznie. **Drużynę wybiera nasza analiza, a nie kurs** (właściciel: „stawiamy na nasze analizy, nie na faworytów”); zasada i test są w opisie `nfl.py`. To próba: nie wchodzi do balansu ani kuponów dnia. Kolejny sport dodawaj dopiero po sprawdzeniu na dawnych wynikach.
 Porównanie z 28.12 (szansa × kurs na faworytach od 70% u Superbetu): dart 0,969 (brak danych historycznych), NFL 0,967, tenis 0,964, NBA 0,961, piłka i Euroliga 0,959, NCAA 0,955, siatkówka 0,952. Żaden sport nie wychodzi pewnie na plus.
 
-**NHL (od 28.12.2026):** przy każdej aktualizacji uruchom `python3 -I nhl.py` po `tenis.py`, a przed `nfl.py` (to `nfl.py` wpisuje hokej do `/*SPO*/`). Typ jest tam, gdzie szansa z analizy (Elo, bramkarze, zmęczenie, połączone z kursem) razy kurs daje co najmniej 0,99. Test na 6209 meczach: z 100 zł wracało 99,7 zł (±1,7), na samym kursie 95 zł. Zasady i pełny wynik są w opisie `nhl.py`. Najlepiej uruchamiać wieczorem, bo wtedy bramkarze są potwierdzeni.
+**Rozgrywający NFL (od 30.12.2026):** plik nflverse potrafi pokazywać kogoś innego niż wiadomości (30.12 zgadzało się 13 z 16 meczów). Przy każdej aktualizacji porównaj wypisane nazwiska z `injuries` i `teams/<id>/depthcharts` w ESPN, a potwierdzone wpisz jako `"qb"` w `../sporty-notatki.json`. Nowy rozgrywający startuje od -2 pkt: 219 debiutantów od 2006 r. grało średnio o 2,6 pkt gorzej, niż liczyła analiza, a z tą poprawką analiza myli się mniej (3829 meczów od 2012).
+
+**NHL (od 28.12.2026):** przy każdej aktualizacji uruchom `python3 -I nhl.py` po `tenis.py`, a przed `nfl.py` (to `nfl.py` wpisuje hokej do `/*SPO*/`). Typ jest tam, gdzie szansa z analizy (Elo, bramkarze, zmęczenie, połączone z kursem) razy kurs daje co najmniej 0,99. Test na 6209 meczach: z 100 zł wracało 99,7 zł (±1,7), na samym kursie 95 zł. Zasady i pełny wynik są w opisie `nhl.py`. Najlepiej uruchamiać wieczorem, bo wtedy bramkarze są potwierdzeni. Sezon zaczyna się pod koniec września, więc przy nowym sezonie dociągnij też wrzesień (30.12 dopisane 8 brakujących meczów, bilanse zgadzają się z tabelą). Typ na bardzo słabą drużynę (np. Vancouver 8–33) wygląda dziwnie, ale jest sprawdzony: takie typy wchodziły tak często, jak liczyła analiza (324 typy, 51 na 100).
 **Dart:** nie dodany, bo Superbet nie daje dawnych kursów i nie ma na czym sprawdzić typów. Siatkówka i inne ligi koszykówki mają za wysoką marżę.
 Od 28.12 NFL, Hokej i Tenis to osobne zakładki obok piłki i koszykówki (`nowe(g)`), a nie wspólna „Inne sporty”. Te zakładki i „Statystyki” widzi tylko pełny kod. Przycisk z tasiemkami nazywa się „Tasiemki” (dawniej „Bonus”).
 
