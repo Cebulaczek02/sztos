@@ -199,11 +199,30 @@ def hokej(s, kw):
 document.querySelector('.sports').classList.add('pelne');$('bonusbtn').insertAdjacentHTML('beforebegin','<button id="nhlbtn" class="spbtn" aria-pressed="false">🏒 Hokej</button>');
 $('lamaki').insertAdjacentHTML('afterend','<main id="nhl" class="spm" hidden></main>');EXT.nhl='nhlbtn';EXTF.nhl=()=>nowe('nhl');$('nhlbtn').addEventListener('click',()=>extra('nhl'));
 for(const i of ['bonusbtn','lambtn','calbtn'])$(i).style.display='none';
+dayLegs=(A,t)=>{const b=BETS.find(b=>b.sp===(A[0].sp||'f')&&b.d===A[0].d&&b.k===t);return b?betL(b):[]};
+{const c0=dayCoupon;dayCoupon=(A,t)=>dayLegs(A,t).length?c0(A,t):`<p class="miss">${A.some(m=>kick(m)<=NOWT())?'Na ten dzień nie było kuponu z tym kursem.':'Na razie nie ma kuponu z tym kursem: z tych meczów nie da się ułożyć takiego, który by się opłacał. Sprawdzimy jeszcze raz przy aktualizacji.'}</p>`}
 // kazdy sport ma swoj dzien, wiec zakladka od razu go otwiera
 {let go=0;setTimeout(()=>{go=1});const r0=render;render=function(o){const X=(sport==='b'?BK:M).filter(kwM);if(go&&X.length&&!X.some(m=>m.d===key(sel)))sel=pdt(X[0].d);r0(o)}}
 {const D=(A,n)=>{const q=[...new Set(A.map(m=>m.d))].sort().map(d=>+d.slice(8)+' '+MG[+d.slice(5,7)-1]).join(' i ');return q&&n+' z '+q},T=[D(M.filter(kwM),'piłka nożna'),D(BK.filter(kwM),'koszykówka'),D(SPX.M,'hokej')].filter(Boolean);
 kwInfo=function(){$('kd').innerHTML='<span>🎟️</span><div><b>Kod działa do '+kwT(KW[1])+'.</b> W środku: '+T.join(', ')+', razem z kuponami.</div>'}}
 """
+
+
+def jak_claude(s, zrodlo):
+    """Kod na dobe ma pokazywac dokladnie to, co zakladka Claude: kupony dnia tylko z WLA (bez nich komunikat, nic z trybu Ja) i skutecznosc trybu Claude, jako „2 z 2”, nie „100%”"""
+    import importlib.util, os
+    sp = importlib.util.spec_from_file_location('tasiemki', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tasiemki.py'))
+    t = importlib.util.module_from_spec(sp); sp.loader.exec_module(t)
+    S = t.run_js(zrodlo, datetime.now(ZoneInfo('Europe/Warsaw')), """;tryb(false);finW();print('@@'+JSON.stringify({s:settle(),d:Object.fromEntries(['f','b'].map(g=>[g,[...new Set([...M,...BK].filter(m=>m.an&&fin(m)&&(m.sp||'f')===g).map(m=>+m.d.slice(8)+'.'+m.d.slice(5,7)))].join(', ')]))}))""")
+    B = [{k: b[k] for k in ('typ', 'sp', 'd', 'k', 'mp', 'L')} for b in dane(zrodlo, 'const WLA=')['B'] if b['typ'] == 'd']; zw = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    s, n = re.subn(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND\*/', lambda _: '/*BET*/const BETS=%s;/*BETEND*/' % zw(B), s, flags=re.S); assert n == 1
+    for a, b in (('function settle(){const S={};', 'const WSK=%s,WSD=%s;function settle(){return WSK;const S={};' % (zw(S['s']), zw(S['d']))),
+                 ("return x&&x[1]?Math.round(x[0]/x[1]*100)+'%':SK.w", "return x&&x[1]?x[0]+' z '+x[1]:SK.w"),
+                 ('<span class="sk">%</span>skuteczność kuponów dnia z tym kursem ${SPN()}, liczona osobno dla każdego kursu ze wszystkich rozliczonych dni', 'Nad kursem: ile kuponów dnia z tym kursem weszło ${SPN()}, ze wszystkich rozliczonych dni'),
+                 ("' ('+[...new Set([...M,...BK].filter(m=>m.an&&fin(m)&&(m.sp||'f')===sport).map(m=>+m.d.slice(8)+'.'+m.d.slice(5,7)))].join(', ')+')'", "' ('+WSD[sport]+')'"),
+                 ("""<span class="sk">%</span>skuteczność ${id==='d'?'kuponów dnia':'kuponów meczu'} z tym kursem ${SPN()}, liczona osobno dla każdego kursu ze wszystkich rozliczonych meczów""", "Nad kursem: ile ${id==='d'?'kuponów dnia':'kuponów meczu'} z tym kursem weszło ${SPN()}, ze wszystkich rozliczonych meczów")):
+        assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)
+    return s
 
 
 def bez_balansu(s, wsp=True):
@@ -241,6 +260,8 @@ def main():
     ms = int(end.timestamp() * 1000)
     s = zrodlo = open(src, encoding='utf-8').read()
     s, n, nb = bez_balansu(s)
+    if hok:
+        s = jak_claude(s, zrodlo)
     if kd == '__KW__':  # symulacja: okno wstawia panel
         s = add_window(s, kd)
     elif kd:
