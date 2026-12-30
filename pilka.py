@@ -8,7 +8,7 @@ Co z czego, bo tak wypadło w sprawdzianie na rozegranych meczach (26.12.2026):
 - od 28.12.2026 rożne biorą też pod uwagę strzały, na które pozwala rywal, celne biorą też pod uwagę wszystkie strzały i spodziewane gole, a kartki faule, sędziego, derby i to, jak wyrównany jest mecz (WAGI);
 - xG i gole dają ocenę ataku i obrony do opisu w analizie.
 """
-import csv, io, json, math, os, re, sys, time, unicodedata, urllib.request
+import csv, html, io, json, math, os, re, sys, time, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
@@ -66,7 +66,47 @@ def dane(now):
     out = {}
     for i, l in enumerate(LIGI):
         out[l] = sorted((dict(r, t=datetime.strptime(r['Date'], '%d/%m/%Y')) for r in R[2 * i] + R[2 * i + 1] if r.get('FTHG')), key=lambda r: r['t'])
+        if l in ESPNK: out[l] += dograne(l, out[l], now)
     return out, [r for r in N if r.get('Div') in LIGI]
+
+
+ESPNK = {'E0': 'eng.1', 'E1': 'eng.2', 'E2': 'eng.3', 'E3': 'eng.4', 'SC0': 'sco.1', 'P1': 'por.1', 'SP1': 'esp.1', 'SP2': 'esp.2', 'I1': 'ita.1', 'I2': 'ita.2', 'D1': 'ger.1', 'D2': 'ger.2', 'F1': 'fra.1', 'F2': 'fra.2', 'N1': 'ned.1', 'B1': 'bel.1', 'T1': 'tur.1', 'G1': 'gre.1'}
+
+
+def dograne(kod, G, now, dni=5):
+    """Mecze z ostatnich dni, których football-data jeszcze nie ma (odświeża się ok. 2 razy w tygodniu): wyniki, rożne, strzały, faule i kartki z listy meczów ESPN, jedno zapytanie na ligę i dzień.
+    Na 52 meczach z 26-27.12.2026 rożne, celne i faule zgadzały się w 51-49 meczach, różnice o 1 (30.12.2026). Zakończone dni są zapisane na stałe w ../kursy/fd/dograne.json."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kursy', 'fd', 'dograne.json'); dzis = now.replace(tzinfo=None, hour=0, minute=0, second=0, microsecond=0)
+    try: C = json.load(open(p, encoding='utf-8'))
+    except (OSError, ValueError): C = {}
+    if not G: return []
+    T = {x for r in G[-400:] for x in (r['HomeTeam'], r['AwayTeam'])}; mam = {(r['HomeTeam'], r['AwayTeam']) for r in G if r['t'] > dzis - timedelta(days=dni + 3)}; od = max(G[-1]['t'], dzis - timedelta(days=dni)); out = []; zm = False
+    for i in range((dzis - od).days + 1):
+        t = od + timedelta(days=i); k = '%s|%s' % (kod, t.strftime('%Y-%m-%d')); x = C.get(k)
+        if not x or not x['ok'] and time.time() - x['kiedy'] > 600:
+            try: E = json.loads(urllib.request.urlopen(urllib.request.Request('https://site.api.espn.com/apis/site/v2/sports/soccer/%s/scoreboard?dates=%s' % (ESPNK[kod], t.strftime('%Y%m%d')), headers={'User-Agent': 'Mozilla/5.0'}), timeout=25).read() or b'{"events": []}')['events']
+            except (OSError, ValueError, KeyError): continue
+            time.sleep(.4); x = {'kiedy': time.time(), 'ok': t < dzis and all(e['status']['type'].get('completed') for e in E), 'm': []}
+            for e in E:
+                c = e['competitions'][0]; D = {z['homeAway']: z for z in c['competitors']}; kar = {z['team']['id']: [0, 0] for z in D.values()}
+                if not e['status']['type'].get('completed') or e['status']['type']['name'] not in ('STATUS_FULL_TIME', 'STATUS_FINAL'): continue
+                for z in c.get('details') or []:
+                    q = kar.get((z.get('team') or {}).get('id'))
+                    if q: q[1 if z.get('redCard') else 0] += bool(z.get('redCard') or z.get('yellowCard'))
+                r = {'Div': kod, 'Date': t.strftime('%d/%m/%Y'), 'HomeTeam': D['home']['team']['displayName'], 'AwayTeam': D['away']['team']['displayName'], 'FTHG': D['home']['score'], 'FTAG': D['away']['score'], 'espn': 1}
+                for s_, a, b in (('home', 'H', 'HY HR'), ('away', 'A', 'AY AR')):
+                    v = {z['name']: z.get('displayValue') for z in D[s_].get('statistics', [])}
+                    if float(v.get('totalShots') or 0) + float(v.get('wonCorners') or 0) > 0: r.update({a + 'C': v.get('wonCorners'), a + 'ST': v.get('shotsOnTarget'), a + 'S': v.get('totalShots'), a + 'F': v.get('foulsCommitted')}); r.update(zip(b.split(), map(str, kar[D[s_]['team']['id']])))
+                x['m'].append(r)
+            C[k] = x; zm = True
+        for r in x['m']:
+            H, A = nazwa(r['HomeTeam'], T), nazwa(r['AwayTeam'], T)
+            if H and A and (H, A) not in mam: out.append(dict(r, HomeTeam=H, AwayTeam=A, t=t)); mam.add((H, A))
+    if zm:
+        try: C = dict(json.load(open(p, encoding='utf-8')), **{k: v for k, v in C.items() if k.startswith(kod + '|')})
+        except (OSError, ValueError): pass
+        json.dump({k: v for k, v in C.items() if k[-10:] >= (dzis - timedelta(days=30)).strftime('%Y-%m-%d')}, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+    return out
 
 
 def ucz(R, now):
@@ -124,6 +164,28 @@ def sygnal(r):  # atak i obrona: 70% xG, 30% gole; gdy nie ma xG, same gole
 def sedzia(G, s):
     """[mecze, średnio żółtych] sędziego; None, gdy nieznany"""
     q = [sum(para(x, 'HY', 'AY')) for x in G if s and x.get('Referee') == s and para(x, 'HY', 'AY')]; return (len(q), sum(q)) if q else None
+
+
+def sedziowie(now):
+    """Sędziowie z komunikatu EFL (Championship, League One i Two, zwykle 2-4 dni przed meczem): {(dzień, gospodarz, gość): 'T Parsons'}. Kopia na 6 godzin w ../kursy/sedziowie.json, tam też 'r': sędziowie wpisani ręcznie (Premier League)"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kursy', 'sedziowie.json'); S = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {'kiedy': '', 'm': []}
+    if S['kiedy'] < (now.replace(tzinfo=None) - timedelta(hours=6)).isoformat():
+        try:
+            pob = lambda u: urllib.request.urlopen(urllib.request.Request('https://www.efl.com' + u, headers={'User-Agent': 'Mozilla/5.0'}), timeout=20).read().decode('utf-8', 'replace'); M = {}
+            for u in sorted(set(re.findall(r'/news/20\d\d/\w+/\d+/referee-appointments[\w-]*/', pob('/news/'))))[:3]:
+                t = pob(u)
+                for x, y in (('\\u003C', '<'), ('\\u003E', '>'), ('\\u002F', '/')): t = t.replace(x, y)
+                d = m = None
+                for l in (html.unescape(z).strip() for z in re.sub(r'<[^>]+>', '\n', t).split('\n')):
+                    q = re.match(r'\w+day,? (\d+)\w\w (\w+) (20\d\d)$', l)
+                    if q: d = datetime.strptime(' '.join(q.groups()), '%d %B %Y').strftime('%Y-%m-%d'); continue
+                    q = re.match(r'(.+?) v (.+?) \(\d+[:.]\d\d\)$', l)
+                    if q: m = q.groups(); continue
+                    q = re.match(r'Referee: (\S+) (.+)$', l)
+                    if q and d and m: M[d, m[0], m[1]] = q[1][0] + ' ' + q[2]; m = None
+            if M: S = dict(S, kiedy=now.replace(tzinfo=None).isoformat(), m=[[*x, y] for x, y in M.items()]); json.dump(S, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+        except Exception as e: print('  sędziowie EFL niedostępni:', type(e).__name__)
+    return {tuple(x[:3]): x[3] for x in S['m'] + S.get('r', [])}
 
 
 def staty(Z, h, a, lam, w=None, sed=None):
@@ -260,7 +322,7 @@ def superbet(d, H, Y, T):
 
 def raport(L, now, wynik=None):
     """L: [sport, dzień, godzina, liga, gosp., gość, [ph,pd,pa] albo None]"""
-    G, N = dane(now); teraz = now.replace(tzinfo=None); Z = {}
+    G, N = dane(now); teraz = now.replace(tzinfo=None); Z = {}; SE = sedziowie(now)
     print('Piłka: statystyki do meczów z', max(r['t'] for g in G.values() for r in g).strftime('%d.%m.%Y'), '(football-data.co.uk). Nie zna kontuzji ani składów.')
     for _s, d, t, l, h, a, an in L:
         k = next((c for c, n in LIGI.items() if n == l or l.endswith(' - ' + n)), None); T = {x for r in G[k] for x in (r['HomeTeam'], r['AwayTeam'])} if k else ()
@@ -270,7 +332,9 @@ def raport(L, now, wynik=None):
             z = lambda f_: ucz([(r['t'], r['HomeTeam'], r['AwayTeam'], f_(r)) for r in G[k]], teraz)
             Z[k] = dict({n: z(lambda r, v=v: para(r, v[0], v[1])) for n, v in STAT.items()}, gra=z(sygnal), Strzały=z(lambda r: para(r, 'HS', 'AS')), Bramki=z(lambda r: para(r, 'FTHG', 'FTAG')))
         r = next((r for r in N if r['HomeTeam'] == H and r['AwayTeam'] == Y), None)
+        ref = (r or {}).get('Referee') or next((v for (d_, x, y), v in SE.items() if d_ == d and nazwa(x, T) == H and nazwa(y, T) == Y), None)
         if not r or not z_kursow(r): r = superbet(d, H, Y, T) or r
+        if r and ref: r = dict(r, Referee=ref)  # kursy Superbetu nie mają sędziego, a on zmienia prognozę kartek
         q = z_kursow(r) if r else None
         gra = Z[k]['gra']; own = (gra[0] * gra[2][H] * gra[3][Y], gra[1] * gra[2][Y] * gra[3][H]); lam = q[2] if q else own; S = macierz(*lam); w, o25 = x12(S)
         if q: w, o25 = q[0], q[1]

@@ -8,7 +8,7 @@ A = analizy (zamrożone, gdy mecz się zacznie), B = kupony dnia (zamrożone w c
 
 Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz ty”): najdokładniejsza znana szansa, a potem ostry wybór:
 - wygrana i gole: szansa z kursów bez marży, bo w testach była dokładniejsza niż własna (7826 meczów); własna ocena jest hamulcem: gdy daje dużo więcej niż kurs (ponad 10%), typ odpada;
-- rożne, celne i kartki drużyn: średnia własnej prognozy i kursu; odpada, gdy własna jest ponad 25% wyższa. Bez typów na zawodników;
+- rożne, celne i kartki drużyn: średnia naszej prognozy i kursu; odpada, gdy własna jest ponad 25% wyższa. Bez typów na zawodników;
 - NBA: szansa z kursów Superbetu przesunięta o różnicę między linią DraftKings (ESPN) a linią Superbetu; hamulcem jest własna ocena z kontuzjami (braki.py);
 - piłka (od 28.12): średnia szansa wielu bukmacherów (football-data) albo, gdy jej jeszcze nie ma, średnia Superbetu i DraftKings. Na 29 514 meczach taka szansa dobrze mówiła, ile wart jest kurs jednego bukmachera (wart 97-100 zł: wracało 98; ponad 100: 103, ale mało przypadków);
 - więcej lig (LIGI2, blok WLA.X): tylko mecze, w których jest typ z szansą razy kurs od 1, najwyżej MAXX najlepszych na dzień. Wagi prognoz sprawdzone w 13 nowych ligach: wszędzie lepsze od średniej ligi. Wyniki tych meczów pobiera ten skrypt (WLA.F, po numerze meczu ESPN);
@@ -18,7 +18,7 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kupon dnia powstaje tylko wtedy, gdy szansa razy kurs daje co najmniej 1 (OFFMIN w aplikacji). Inaczej w tym dniu nie ma kuponu;
 - kurs 2 (od 29.12, 22:30, polecenie użytkownika): łączny kurs co najmniej 2,10 (do 2,30, a gdy się nie da, do 2,50), jeden typ albo dwa z różnych meczów, szansa co najmniej 45%, tylko typy z szansą razy kurs od 1 (dayTwo w aplikacji). Gdy nic nie pasuje, kuponu nie ma;
 - od 29.12, wieczór: rożne, celne, kartki i suma goli (także „obie strzelą”) odpadają, gdy ta linia weszła w tym sezonie w mniej niż połowie co najmniej 7 meczów (gospodarz u siebie, gość na wyjeździe). Zasada z listy 100 punktów, jeszcze niesprawdzona na historii. Od 22:45 przy typie na jedną drużynę liczy się też, na co pozwalał rywal;
-- od 29.12, 22:45 (wniosek z rożnych Hull: daliśmy 61%, a w podobnych meczach wchodziło ok. 55%): rożne, celne i kartki odpadają, gdy nasza szansa jest ponad 5 pkt proc. wyższa niż w co najmniej 60 meczach z podobnymi kursami (dwa sezony, najpierw ta sama liga);
+- od 30.12, 23:30 (wniosek z celnych Arsenalu i Newcastle: daliśmy 61% i 51%, a podobne mecze 55% i 40%): prognoza rożnych i celnych to w 60% własna, a w 40% to, co było w podobnych meczach (`podobne`, test w opisie). Zastąpiło to zasadę z 29.12 (typ odpada, gdy szansa jest o ponad 5 pkt wyższa niż w podobnych meczach), która przy kartkach szkodziła;
 - od 29.12, 23:55: w NBA szansa na wygraną idzie wprost z kursu DraftKings na zwycięzcę, a linie liczą się razem z ceną (wcześniej wygrana Hornets wychodziła na 53,5% zamiast ok. 52%);
 - od 29.12, wieczór: w NBA odpada strona, której nasza ocena z kontuzjami daje ponad 12 pkt proc. mniej niż kursy;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
@@ -182,9 +182,14 @@ def trafnosc(kod, H, A, h, a, t, C={}):
     return out
 
 
-def podobne(kod, ph, pa, po, C={}):
-    """Rozegrane mecze z podobnymi kursami (szanse gospodarzy, gości i na ponad 2,5 gola do 5 pkt proc. obok) ze wszystkich plików kursy/fd: najpierw ta sama liga, a gdy jest ich mniej niż 60, podobne ligi"""
-    TOP = ('E0', 'D1', 'I1', 'SP1', 'F1')
+WSP = .4  # waga podobnych meczów w prognozie rożnych i celnych
+
+
+def podobne(kod, ph, pa, po, n=1500, C={}):
+    """Ile rożnych i celnych było w n rozegranych meczach o najbliższych kursach (dwa sezony, liga z tej samej grupy: pięć największych albo pozostałe): regresja liniowa, więc duży faworyt nie jest mylony ze średnim.
+    Test z 30.12.2026 (1383 mecze od października, każdy liczony tylko z wcześniejszych): połączenie 60% własna prognoza, 40% podobne mecze było lepsze od samej własnej (rożne 1,6, celne 1,7 odchylenia)
+    i zgodne z wynikami także wtedy, gdy sama własna była dużo wyższa (ponad 12 pkt: własna 60, połączenie 54,3, weszło 53,4). Przy kartkach podobne mecze psuły prognozę, więc ich tam nie ma."""
+    TOP = ('E0', 'D1', 'I1', 'SP1', 'F1'); bm = modul('pilka').bez_marzy
     if not C:
         def f(r, *K):
             for x in K:
@@ -192,26 +197,26 @@ def podobne(kod, ph, pa, po, C={}):
                 except ValueError: continue
                 if 1 < v < 40: return v
         for x_ in glob.glob(os.path.join(HERE, '..', 'kursy', 'fd', 'mmz4281_*_*.csv')):
-            c = x_.rsplit('_', 1)[1][:-4]; C.setdefault(c, [])
+            c = x_.rsplit('_', 1)[1][:-4]
             for r in csv.DictReader(open(x_, encoding='utf-8-sig', errors='replace')):
                 o = [f(r, 'Avg' + x, 'B365' + x) for x in 'HDA']; g = [f(r, 'Avg' + x, 'B365' + x) for x in ('>2.5', '<2.5')]
-                if all(o) and all(g): t = sum(1 / x for x in o); C[c].append((1 / o[0] / t, 1 / o[2] / t, g[1] / sum(g), r))
-    for L, d in ((C.get(kod, []), .05), (C.get(kod, []), .07), ([x for c in C if (c in TOP) == (kod in TOP) for x in C[c]], .05)):
-        V = [r for h, a, g, r in L if abs(h - ph) < d and abs(a - pa) < d and abs(g - po) < d]
-        if len(V) >= 60: return V
-    return []
-
-
-def za_wysoka(V, h, t, p):
-    """Czy szansa typu na rożne, celne albo kartki jest ponad 5 pkt proc. wyższa niż w podobnych meczach (V)"""
-    m = re.match(r'(?:(.+): )?(powyżej|poniżej) ([\d,]+) (rzutów rożnych|kartek|celnych strzałów)$', t, re.I); T = []
-    if not m: return False
-    K = {'r': (('HC',), ('AC',)), 'c': (('HST',), ('AST',)), 'k': (('HY', 'HR'), ('AY', 'AR'))}[m[4][0].lower()]
-    for r in V:
-        try: q = [sum(float(r[c]) for c in L) for L in K]
-        except (KeyError, ValueError, TypeError): continue
-        T.append(((q[0] if m[1] == h else q[1]) if m[1] else sum(q)) > num(m[3]))
-    return len(T) >= 60 and p > sum(v == (m[2].lower() == 'powyżej') for v in T) / len(T) + .05
+                try: y = [float(r[k]) for k in ('HC', 'AC', 'HST', 'AST')]
+                except (KeyError, ValueError, TypeError): continue
+                if all(o) and all(g): q = bm(o); C.setdefault(c in TOP, []).append((q[0], q[2], bm(g)[0], y))
+    H = C.get(kod in TOP, [])
+    if len(H) < n: return None
+    c = (ph, pa, po); D = sorted((sum((x[j] - c[j]) ** 2 for j in range(3)), i) for i, x in enumerate(H))[:n]; h = max(D[-1][0] ** .5, 1e-6); A = [[0.] * 8 for _ in range(4)]
+    for d, i in D:
+        x = (1, *(H[i][j] - c[j] for j in range(3))); w = max(.05, 1 - (d ** .5 / h) ** 2)
+        for u in range(4):
+            for v in range(4): A[u][v] += w * x[u] * x[v]
+            for v in range(4): A[u][4 + v] += w * x[u] * H[i][3][v]
+    for u in range(1, 4): A[u][u] += .01
+    for i in range(4):
+        q = max(range(i, 4), key=lambda r: abs(A[r][i])); A[i], A[q] = A[q], A[i]
+        for r in range(4):
+            if r != i: z = A[r][i] / A[i][i]; A[r] = [u - z * v for u, v in zip(A[r], A[i])]
+    return [max(.3, A[0][4 + v] / A[0][0]) for v in range(4)]
 
 
 def popraw(W, KO, q, sp, mk, zle2=()):
@@ -371,9 +376,9 @@ def main():
             g = None
             if SBK[n]:
                 A_, B_ = ({'S': pi.macierz(*z), 'w': pi.x12(pi.macierz(*z))[0], 'st': None} for z in (w['k'][0], SBK[n][2])); g = lambda t, A_=A_, B_=B_: szansa_f(t, h, a, A_) - szansa_f(t, h, a, B_)
+            S_ = pi.macierz(*w['k'][0]); V = podobne(c, w['k'][1][0], w['k'][1][2], 1 - sum(S_[i][j] for i in range(3) for j in range(3 - i)))
+            if V: w['st'] = dict(w['st'], **{n_: [round((1 - WSP) * x_ + WSP * y_, 2) for x_, y_ in zip(w['st'][n_], q_)] for n_, q_ in (('Rzuty rożne', V[:2]), ('Strzały celne', V[2:]))})
             RY = rynki(m, lambda t: szansa_f(t, h, a, w), g); slabe = {t for _, O in RY for t, _, _ in O if any(n_ >= 7 and w_ < n_ / 2 for w_, n_ in trafnosc(c, n[2], n[3], h, a, t))}
-            S_ = pi.macierz(*w['k'][0]); V = podobne(c, w['k'][1][0], w['k'][1][2], 1 - sum(S_[i][j] for i in range(3) for j in range(3 - i))); za = {t for _, O in RY for t, o, p_ in O if o * p_ >= .98 and za_wysoka(V, h, t, p_)}; slabe |= za
-            if PROBA and za: print('  za wysoka szansa (podobnych meczów %d):' % len(V), h, '–', a, sorted(za)[:6])
             mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); txt = tekst_f(m, w, mk)
             if k(m) in KO: txt.insert(1, tekst_k(k(m), KO[k(m)]))
             wiele = any(z['HomeTeam'] == w['on'][0] and z['AwayTeam'] == w['on'][1] and pi.z_kursow(z) for z in NAD)
