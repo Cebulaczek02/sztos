@@ -283,6 +283,17 @@ def tekst_b(m, rz, su, R, dk, sb, mk):
     return T + m['text']
 
 
+def w_kuponie(W, q, mk, T):
+    """Mecz z ułożonego kuponu dnia: kupon meczu nie może mu przeczyć (odpadają typy „powyżej” od jego linii w górę przy „poniżej” i odwrotnie),
+    a gdy kupon powstał na prośbę mimo zbyt niskiego kursu (pr:1), pierwsze zdanie analizy mówi to wprost (30.12.2026)"""
+    rx = re.compile(r'(?:(.+): )?(powyżej|poniżej) ([\d,]+) (.+)$', re.I)
+    for b, l in [(b, l) for b in W['B'] for l in b['L'] if '|'.join((l[1], l[4], l[5])) == q]:
+        a = rx.match(l[6]); zle = lambda t: (lambda c: a and c and (a[1], a[4]) == (c[1], c[4]) and a[2].lower() != c[2].lower() and (num(c[3]) >= num(a[3])) == (c[2].lower() == 'powyżej'))(rx.match(t))
+        mk = [[n, L] for n, L in ([n, [x for x in O if not zle(x[0])]] for n, O in mk) if L]
+        if b.get('pr'): T = ['W kuponie dnia jest stąd „%s”: szansa ok. %.0f%% przy kursie %s (%s)%s. Ze 100 zł wraca średnio ok. %.0f zł, czyli na długą metę taki typ nie zarabia. Lepszego typu z kursem od 2,10 w meczach z jasnymi składami nie znalazłem.' % (l[6], 100 * l[8], pl(l[7], 2), b['kiedy'], ', więc siada trochę rzadziej niż co drugi raz' if .4 <= l[8] < .49 else '', 100 * l[7] * l[8])] + T[1:]
+    return mk, T
+
+
 def linia_sb(m):
     """Różnica i suma punktów, jakie wynikają z szans Superbetu (tylko środek tabeli, od 29.12: skrajne kursy przesuwały linię o ponad punkt)"""
     O = [(t, p) for _, L in m['lm'] for t, o, p in L if .4 < p < .6] or [(t, p) for _, L in m['lm'] for t, o, p in L if .2 < p < .8]; best = lambda V, f: min(V, key=lambda v: sum((szansa_b(t, m['h'], m['a'], *f(v)) - p) ** 2 for t, p in O if (szansa_b(t, m['h'], m['a'], 0, 0) is not None) and ('pkt w meczu' in t) == (f(v)[1] > 0)))
@@ -400,7 +411,7 @@ def main():
             rz, su = a - b, a + b; lsb = linia_sb(m); dk = DK.get((H, Y, c.astimezone(timezone.utc).strftime('%Y-%m-%dT%H'))); q = round(100 * phi(rz / SR)); l = dict(m['lic'] or {}); l['wl'] = [q, 100 - q]
             if not dk: print('  bez linii DraftKings:', m['h'], '–', m['a'])
             mk = rynki(m, lambda t: szansa_b(t, m['h'], m['a'], rz, su), poprawka_b(m, dk, lsb)); slabe = {t for _, O in mk for t, _, p_ in O if 'pkt w meczu' not in t and (szansa_b(t, m['h'], m['a'], rz, su) or p_) < p_ - .12}; mk, NP = popraw(W, KO, k(m), 'b', mk, slabe); zapis(k(m), NP)
-            W['A'][k(m)] = {'lic': l, 'mk': mk, 'text': tekst_b(m, rz, su, R, dk, lsb, mk), 'wlk': 1 if R else 0}; print('  %s – %s: DraftKings %s, Superbet %s, własna %.1f/%.0f' % (m['h'], m['a'], dk and tuple(round(v, 3) for v in dk if v is not None), lsb, rz, su))
+            mk, txt = w_kuponie(W, k(m), mk, tekst_b(m, rz, su, R, dk, lsb, mk)); W['A'][k(m)] = {'lic': l, 'mk': mk, 'text': txt, 'wlk': 1 if R else 0}; print('  %s – %s: DraftKings %s, Superbet %s, własna %.1f/%.0f' % (m['h'], m['a'], dk and tuple(round(v, 3) for v in dk if v is not None), lsb, rz, su))
     s = zap(); r = tas.run_js(off(s), now, KUPONY)
     for b in r['out']:
         b['kiedy'] = kiedy; W['B'].append(b); o = q = 1
