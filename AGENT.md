@@ -290,3 +290,11 @@ Aplikacja sama pobiera wyniki z ESPN (`lvPoll`, co 30 s, tylko gdy jest otwarta 
 
 - **Kurs 2 od 29.12.2026, 22:30 (polecenie właściciela, oba tryby i zakładki NFL, Hokej, Tenis): łączny kurs kuponu dnia musi mieć co najmniej 2,10** (`K2MIN` w aplikacji, `KURSY` w `sporty.py`). Gdy się nie da, kuponu nie ma. Postawionych wcześniej nie ruszaj. Kupony meczu zostają po staremu. Jeden wyjątek za zgodą właściciela (29.12, 23:52, „wyjatkowo moze byc kurs 1,87”): kupon Claude NBA na 30.12, powyżej 220,5 pkt w Pacers – Clippers za 1,87, stawka 50 zł, dopisany ręcznie do `WLA.B`. Zasada 2,10 obowiązuje dalej, następny wyjątek tylko na jego polecenie. Poniższy opis przedziału 1,90–2,20 jest nieaktualny, reszta zasad (liczba typów, pewność typów) obowiązuje.
 - **Kurs 2 od 29.12.2026, 09:50 (właściciel, oba tryby):** kurs ma być naprawdę około 2, czyli 1,90–2,20 (nie 1,67). `dayTwo` w aplikacji: jeden typ albo dwa z różnych meczów, jak największa szansa w tym przedziale. Ja (od 10:00): 2–3 typy z różnych meczów, każdy po co najmniej 70%, a najlepiej 75–80% (`dayThree`), bez typów na jednego piłkarza; pojedynczy typ tylko, gdy meczów jest za mało; Claude: tylko przy szansie od 50%. Gdy szansa razy kurs jest poniżej 1, stawka minimalna 50 zł.
+
+## Wspólne dni i kod na dobę (wyjątek, 30.12.2026)
+
+Właściciel poprosił jednorazowo, żeby kupony na piłkę 30.12 i koszykówkę 31.12 były w trybie Ja takie same jak w trybie Claude. Po meczach 31.12 wszystko jest znowu osobno.
+- Dni są w stałej `WSPD` w aplikacji (`{"f":[…],"b":[…]}`; puste listy wyłączają wyjątek). `tryb()` bierze wtedy mecze i analizy z `WLA` także w trybie Ja, a `make_client.py` dokłada je do zwykłych kodów.
+- Kupony dnia kopiuje `wspolne.py` (sam uruchamia go `wlasne.py`), ze stawką z balansu Ja i znacznikiem `kl:1`. Rozpoczętych nie rusza. Gdy Claude nie ma kuponu, w trybie Ja zostaje dotychczasowy.
+- Skrypty (`tasiemki.js` ustawia `SKRYPT`) widzą czysty tryb Ja, żeby próby i nauka się nie mieszały.
+- Kod na dobę: w `kody.json` wpis z `okno`, `do` i `hokej:1`. To zwykła wersja klienta z meczami z okna, zakładką hokeja (część `/*HOK*/` aplikacji) i blokadą o godzinie `do`. Nie ma w niej balansu, statystyk, NFL, tenisa, tasiemek ani łamaków. Hokej dawaj innemu kodowi tylko na wyraźne polecenie właściciela.

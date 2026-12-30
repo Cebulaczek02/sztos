@@ -7,6 +7,8 @@ Pakiet na mecze z wybranego czasu: python3 -I make_client.py app.html klient.htm
   Klient widzi mecze, kupony i tasiemki tylko z tego czasu; reszty nie ma w pliku. Dostep sie potem nie zamyka.
   Z dopiskiem /zamazane (okno:2026-12-24T00:00/2/zamazane) pozostale dni sa widoczne, ale kupony i analizy sa zamazane
   (pod rozmyciem jest wypelniacz, nie prawdziwe typy).
+  Z chwila po oknie (okno:2026-12-30T15:45/1 2026-12-31T15:45) kod zamyka sie o tej porze. Dopisek hokej na koncu dodaje zakladke hokeja
+  z dniami z okna (wyjatek na polecenie wlasciciela, 30.12.2026; bez niego hokej jest tylko na pelny kod).
 Dostep konczy sie po podanym dniu (czas polski): aplikacja sie blokuje, a build.py przestaje dolaczac te wersje.
 """
 import json, re, sys
@@ -157,7 +159,56 @@ def add_window(s, kw, first=None, cut=()):
     return s
 
 
-def bez_balansu(s):
+def dane(s, n):
+    return json.JSONDecoder().raw_decode(s[s.index(n) + len(n):])[0]
+
+
+def wspolne(s):
+    """Dni z WSPD (tryb Ja ma te same mecze i kupony co tryb Claude): zwykly kod dostaje z WLA tylko te mecze, a ich wyniki trafiaja do FIN"""
+    D, W = dane(s, 'const WSPD='), dane(s, 'const WLA=')
+    jest = lambda q, v: q[:10] in D['b' if 'wlk' in v else 'f']
+    A = {q: v for q, v in W['A'].items() if jest(q, v)}
+    X = [{y: v[y] for y in ('d', 'time', 'l', 'h', 'a')} for q, v in W['X'].items() if q[:10] in D['f']]
+    F = {q: v for q, v in W['F'].items() if q[:10] in D['f']}
+    zw = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    if F:
+        s, n = re.subn(r'(/\*FIN\*/const FINASOF="[^"]*",FIN=\{)', lambda m: m[1] + zw(F)[1:-1] + ',', s); assert n == 1
+    if A or X:
+        i = s.index('/*WLA*/'); i = s.rindex('/*ADM*/', 0, i)
+        s = s[:i] + '/*WSP*/{const W=%s;W.X.forEach(wzM);for(const m of [...M,...BK]){const w=W.A[m.d+"|"+m.h+"|"+m.a];if(w&&m.an)wzA(m,w)}}/*WSPEND*/\n' % zw({'A': A, 'X': X}) + s[i:]
+    return s.replace('Mecz dodany w trybie Claude. ', '')
+
+
+def hokej(s, kw):
+    """Kod zakladki hokeja z dniami z okna (dzien liczy sie, gdy jego pierwszy mecz jest w oknie). Bez NFL, tenisa, statystyk i balansu."""
+    m = re.search(r'/\*HOK\*/(.*?)/\*HOKEND\*/', s, re.S); h = m[1]; O = dane(h, 'const SPO='); X = O['x']
+    t = lambda x: datetime.fromisoformat(x['start']).timestamp() * 1000
+    pierw = {}
+    for x in X['m'] + O['nhl']:
+        if x.get('g', 'nhl') == 'nhl': pierw[x['start'][:10]] = min(pierw.get(x['start'][:10], 9e15), t(x))
+    D = {d for d, v in pierw.items() if kw[0] <= v < kw[1]}
+    M = [x for x in X['m'] if x['g'] == 'nhl' and x['start'][:10] in D]; T = [x for x in O['nhl'] if x['start'][:10] in D]
+    K = [x for x in X['k'] if x['g'] == 'nhl' and x['d'] in D]; dr = {n for x in M + T for n in (x['h'], x['a'])}
+    J = {'kiedy': O['kiedy'], 'nfl': [], 'kup': [], 'ten': [], 'nhl': T, 'kuph': [], 'x': {'m': M, 'k': K, 'l': {n: v for n, v in X['l'].items() if n in dr}, 'kiedy': X['kiedy']}}
+    h, n = re.subn(r'/\*SPO\*/.*?/\*SPOEND\*/', lambda _: 'const SPO=%s;' % json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'), h, flags=re.S); assert n == 1
+    for a, b in (("L=SPX.M.filter(m=>m.g===g),days=DAYS;", "L=SPX.M.filter(m=>m.g===g),days=[];"), ("z=stxTypy([g],'a'),", ''),
+                 (" liczy się do statystyk, ale nie do balansu.</b> ${N.o} Nasze typy: ${z.length?`weszło <b>${z.filter(b=>b.h).length} z ${z.length}</b>`:'jeszcze brak wyników'}.", '.</b> ${N.o}'),
+                 ('Liczy się do statystyk, ale nie do balansu.', ''), ("${[2,5,10].some(sk)?'Weszło dotąd: '+[2,5,10].filter(sk).map(t=>`kurs ${t} → ${sk(t)}`).join(', ')+'.':'Żaden kupon z tej zakładki nie jest jeszcze rozliczony.'}", '')):
+        assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
+    return h + """
+document.querySelector('.sports').classList.add('pelne');$('bonusbtn').insertAdjacentHTML('beforebegin','<button id="nhlbtn" class="spbtn" aria-pressed="false">🏒 Hokej</button>');
+$('lamaki').insertAdjacentHTML('afterend','<main id="nhl" class="spm" hidden></main>');EXT.nhl='nhlbtn';EXTF.nhl=()=>nowe('nhl');$('nhlbtn').addEventListener('click',()=>extra('nhl'));
+for(const i of ['bonusbtn','lambtn','calbtn'])$(i).style.display='none';
+// kazdy sport ma swoj dzien, wiec zakladka od razu go otwiera
+{let go=0;setTimeout(()=>{go=1});const r0=render;render=function(o){const X=(sport==='b'?BK:M).filter(kwM);if(go&&X.length&&!X.some(m=>m.d===key(sel)))sel=pdt(X[0].d);r0(o)}}
+{const D=(A,n)=>{const q=[...new Set(A.map(m=>m.d))].sort().map(d=>+d.slice(8)+' '+MG[+d.slice(5,7)-1]).join(' i ');return q&&n+' z '+q},T=[D(M.filter(kwM),'piłka nożna'),D(BK.filter(kwM),'koszykówka'),D(SPX.M,'hokej')].filter(Boolean);
+kwInfo=function(){$('kd').innerHTML='<span>🎟️</span><div><b>Kod działa do '+kwT(KW[1])+'.</b> W środku: '+T.join(', ')+', razem z kuponami.</div>'}}
+"""
+
+
+def bez_balansu(s, wsp=True):
+    if wsp:
+        s = wspolne(s)
     s, n = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)
 
     # kupony dnia zostaja te same co w pelnej wersji, ale bez stawek, dat postawienia i tasiemek
@@ -169,7 +220,7 @@ def bez_balansu(s):
 
 
 def klient(s):
-    s, n, nb = bez_balansu(s)
+    s, n, nb = bez_balansu(s, False)
     assert (n, nb) == (3, 1), (n, nb)
     assert not any(x in s for x in ('stabtn', 'const STA=', 'EXTF.staty', '#staty', 'const SPO=', 'spbtn"', 'nhlbtn', 'SPO.', 'Hokej NHL', 'const WLA=', 'sztosTryb', 'trybbtn')), 'Statystyki i inne sporty sa tylko na pelny kod'
     return s
@@ -177,9 +228,10 @@ def klient(s):
 
 def main():
     src, dst, do = sys.argv[1:4]
-    kd = None
+    kd = None; zamk = hok = False
     if do.startswith('okno:'):
-        kd, do = do[5:], '2100-01-01'
+        kd, do = do[5:], (sys.argv[4:] + ['2100-01-01'])[0]
+        zamk, hok = len(sys.argv) > 4, sys.argv[5:] == ['hokej']
     end = datetime.fromisoformat(do).replace(tzinfo=ZoneInfo('Europe/Warsaw'))
     d = '%d.%02d' % (end.day, end.month)
     if 'T' in do:
@@ -187,7 +239,7 @@ def main():
     else:
         end += timedelta(days=1)
     ms = int(end.timestamp() * 1000)
-    s = open(src, encoding='utf-8').read()
+    s = zrodlo = open(src, encoding='utf-8').read()
     s, n, nb = bez_balansu(s)
     if kd == '__KW__':  # symulacja: okno wstawia panel
         s = add_window(s, kd)
@@ -202,15 +254,17 @@ def main():
         s = add_window(s, json.dumps(kw, separators=(',', ':')), first, cut)
         if zam:
             s = add_locked(s, full, kw)
+        if hok:
+            a = '\nstart({});kwInfo();'; assert s.count(a) == 1; s = s.replace(a, '\n' + hokej(zrodlo, kw) + a[1:])
     lock = ("<script>\n{const KON=%d;if(Date.now()>=KON){document.body.innerHTML='<main style=\"display:block;max-width:420px;margin:20vh auto;padding:24px;text-align:center\">"
             "<h1 style=\"font-size:26px;margin-bottom:10px\">Dostęp wygasł</h1><p>Ten kod działał do %s.</p></main>';throw new Error('Dostęp wygasł')}"
             "setInterval(()=>{if(Date.now()>=KON)location.reload()},30000);\n") % (ms, d if 'T' in do else d + ' włącznie')
-    s, nl = (s, 1) if kd else re.subn(r'<script>\s*\{', lambda m: lock, s, count=1)
+    s, nl = (s, 1) if kd and not zamk else re.subn(r'<script>\s*\{', lambda m: lock, s, count=1)
     a = "'Kursy i terminarz z '+UPD"
     nu = s.count(a)
-    if not kd:
+    if not kd or zamk:
         s = s.replace(a, a + "+' · dostęp do %s'" % d)
-    bad = [w for w in ('Mój balans', 'BAL0', 'balbtn', 'STK=', '"st":', '"typ":"t"', 'saldo.py', 'betR') if w in s]
+    bad = [w for w in ('Mój balans', 'BAL0', 'balbtn', 'STK=', '"typ":"t"', 'saldo.py', 'betR', 'const WLA=', 'sztosTryb', 'trybbtn', 'stabtn', 'const STA=', 'nflbtn', 'tenbtn') if w in s] + re.findall(r'"st":\s*[\d.]+', s)[:1]  # "st":[…] to przewidywane statystyki, liczba to stawka
     if (n, nb, nl, nu) != (3, 1, 1, 1) or bad:
         sys.exit('Blad wersji klienta: %s %s' % ((n, nb, nl, nu), bad))
     open(dst, 'w', encoding='utf-8').write(s)

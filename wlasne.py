@@ -414,6 +414,7 @@ def main():
         json.dump(Q, open(os.path.join(KP, 'kandydaci.json'), 'w', encoding='utf-8'), ensure_ascii=False); print('PRÓBA: nic nie zapisane w aplikacji. Teraz: python3 -I kontuzje.py'); return
     open(p, 'w', encoding='utf-8').write(zap())
     print('Tryb OFF: analiz %d, balans %.2f zł, w grze %.2f zł, rozliczone %d, weszło %d' % (len(W['A']), r['B'], r['play'] + sum(b['st'] for b in r['out']), r['n'], r['won']))
+    modul('wspolne').main(p)  # dni, w których tryb Ja ma te same kupony co Claude (WSPD)
 
 
 if __name__ == '__main__': main()
