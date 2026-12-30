@@ -2,12 +2,15 @@
 """Sztos: archiwum tasiemek i ich wyniki.
 
   python3 -I tasiemki.py ../index.html           # dopisz wyniki do zapisanych tasiemek
-  python3 -I tasiemki.py ../index.html --nowa    # ułóż nową tasiemkę, ale tylko przy dobrej okazji (po sb_tasiemki.py), potem dopisz wyniki
+  python3 -I tasiemki.py ../index.html --nowa    # ułóż nową tasiemkę z bet builderów (buildery.py), ale tylko przy dobrej okazji, potem dopisz wyniki
+  python3 -I tasiemki.py ../index.html --nowa --teraz   # to samo bez czekania na okazję, tylko na wyraźną prośbę właściciela
   python3 -I tasiemki.py ../index.html --swieta 2026-12-24   # świąteczny bonus tylko z meczów tego dnia
   python3 -I tasiemki.py ../index.html --z STARY.html 2026-12-21T01:26:17+01:00   # zapisz tasiemkę ze starszej wersji
 
 Zapisane tasiemki nigdy się nie zmieniają; dochodzą tylko wyniki (publiczna oferta Superbetu, bez logowania).
 Blok w aplikacji: /*TAS*/const TASH=[{id,kiedy,kursy,n,t:{20:[[sport,data,godz,liga,gosp,gość,typ,kurs,szansa,superbet]]}}],TRES={'data|gosp|gość':[a,b]};/*TASEND*/
+Od 30.12.2026 tasiemki są z bet builderów (bb:1): jeden wpis na mecz, typ „A + B + C”, wspólny kurs i szansa, jedenaste pole to szanse pojedynczych typów,
+a e={'data|gosp|gość':[liga ESPN, numer meczu]} służy do rozliczenia. Wynik w TRES jest wtedy z rożnymi, kartkami i celnymi: {s,c,k,so}.
 TASH[0] to najnowsza tasiemka. Piłka: wynik po 90 minutach. Koszykówka: wynik z dogrywką.
 """
 import json, os, re, subprocess, sys, tempfile, urllib.parse
@@ -25,6 +28,10 @@ RX = re.compile(r'/\*TAS\*/const TASH=(\[.*?\]),TRES=(\{.*?\});/\*TASEND\*/', re
 DUMP = '''
 ;{const A=tasMatches().filter(m=>!globalThis.SZ_DAY||m.d===globalThis.SZ_DAY),Z=typeof tasSet==='function'?tasSet(A):null;print('@@'+JSON.stringify({n:A.length,kursy:TXASOF,t:Object.fromEntries(TAS.map(t=>[t,(Z?Z[t]:tasiemka(A,t)).map(l=>{const x=A[l.i];return [x.sp||'f',x.d,x.time,x.l||'',x.h,x.a,l.t,l.o,Math.round(l.p*1000)/1000,l.sb?1:0]})]))}))}
 '''
+
+
+def modul(n):
+    sp = importlib.util.spec_from_file_location(n, os.path.join(HERE, n + '.py')); m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); return m
 
 
 def run_js(html, now, dump, day=None):
@@ -47,13 +54,34 @@ def snap(html, now, day=None):
     return {'id': now.strftime('%Y-%m-%dT%H:%M'), 'kiedy': now.strftime('%d.%m, %H:%M'), 'kursy': o['kursy'], 'n': o['n'], 't': o['t']}
 
 
-# Od 28.12.2026 (decyzja właściciela) tasiemki tylko przy dobrej okazji, nie codziennie. Dotychczasowe zestawy z kursem 20 oddawałyby średnio 54-67 zł ze 100.
-OKAZJA, ODSTEP = 70, 7
+# Od 28.12.2026 (decyzja właściciela) tasiemki tylko przy dobrej okazji, nie codziennie. Dawne zestawy z kursem 20 oddawałyby średnio 54-67 zł ze 100,
+# te z bet builderów 65-68 zł przy ostrożniejszym liczeniu (30.12.2026), więc próg to 65.
+OKAZJA, ODSTEP = 65, 7
 nrm = lambda x: re.sub(r'[^a-z0-9]', '', x.lower())
 
 
+def wyniki_bb(tash, tres, now):
+    """Mecze z bet builderów: wynik, rożne, kartki i celne z ESPN po numerze meczu"""
+    miss = []
+    for T in tash:
+        for l in [l for L in T['t'].values() for l in L if T.get('e')]:
+            k = '|'.join((l[1], l[4], l[5])); start = datetime.strptime(l[1] + l[2], '%Y-%m-%d%H:%M').replace(tzinfo=PL)
+            if isinstance(tres.get(k), dict) or k not in T['e'] or start > now - timedelta(minutes=100):  # sam wynik (lista) z dawnej tasiemki nie wystarcza
+                continue
+            try:
+                f = modul('buildery').wynik(*T['e'][k])
+            except OSError:
+                f = None
+            if f and ('c' in f or now > start + timedelta(hours=8)):  # statystyki bywają z opóźnieniem, więc najpierw na nie czekamy
+                tres[k] = f
+            else:
+                miss.append(k + (' [bez statystyk]' if f else ' [trwa]'))
+    return miss
+
+
 def results(tash, tres, fin, now):
-    need = {(l[0], l[1], l[2], l[4], l[5]) for T in tash for L in T['t'].values() for l in L}
+    BB = {k for T in tash for k in T.get('e', {})}
+    need = {(l[0], l[1], l[2], l[4], l[5]) for T in tash for L in T['t'].values() for l in L if '|'.join((l[1], l[4], l[5])) not in BB}
     need = {x for x in need if '|'.join((x[1], x[3], x[4])) not in tres and '|'.join((x[1], x[3], x[4])) not in fin
             and datetime.strptime(x[1] + x[2], '%Y-%m-%d%H:%M').replace(tzinfo=PL) < now - timedelta(minutes=85)}
     if not need:
@@ -105,13 +133,14 @@ def main():
     now = datetime.now(PL)
     new = None
     if '--nowa' in sys.argv:
-        new = snap(s, now)
+        new = modul('buildery').uloz(now, s)
         o = 1
         for l in new['t'].get('20') or []:
             o *= l[7] * l[8]
         dni = min([(now.replace(tzinfo=None) - datetime.fromisoformat(T['id'][:16])).total_seconds() / 86400 for T in tash if not T.get('sw')] or [99])
-        ok = new['t'].get('20') and o * 100 >= OKAZJA and dni >= ODSTEP
-        print('Okazja na tasiemkę: %s (kurs 20 oddaje średnio %.0f zł ze 100, potrzeba %d; ostatnia %.1f dnia temu, potrzeba %d)' % ('TAK' if ok else 'NIE, nie układam', o * 100, OKAZJA, dni, ODSTEP))
+        brak = [k for k, L in new['t'].items() if not L]
+        ok = not brak and ('--teraz' in sys.argv or o * 100 >= OKAZJA and dni >= ODSTEP)
+        print('Okazja na tasiemkę: %s (kurs 20 oddaje średnio %.0f zł ze 100, potrzeba %d; ostatnia %.1f dnia temu, potrzeba %d)%s' % ('TAK' if ok else 'NIE, nie układam', o * 100, OKAZJA, dni, ODSTEP, '. Za mało meczów na kurs ' + ', '.join(brak) if brak else ''))
         if not ok:
             new = None
     elif '--swieta' in sys.argv:  # świąteczny bonus: tylko mecze z podanego dnia, osobna karta (sw)
@@ -130,7 +159,7 @@ def main():
     before = len(tres)
     fin = set(re.findall(r'"(\d{4}-\d\d-\d\d\|[^"]+\|[^"]+)":\{s:', s))  # wyniki z ESPN (wyniki.py)
     bets = json.loads((re.search(r'/\*BET\*/const BETS=(\[.*?\]);/\*BETEND\*/', s, re.S) or [0, '[]'])[1])  # postawione kupony (saldo.py)
-    miss = results(tash + [{'t': {'x': b['L']}} for b in bets], tres, fin, now)
+    miss = results(tash + [{'t': {'x': b['L']}} for b in bets], tres, fin, now) + wyniki_bb(tash, tres, now)
     j = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':'))
     s = s[:m.start()] + '/*TAS*/const TASH=%s,TRES=%s;/*TASEND*/' % (j(tash), j(tres)) + s[m.end():]
     open(path, 'w', encoding='utf-8').write(s)

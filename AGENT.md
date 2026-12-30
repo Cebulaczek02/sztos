@@ -67,7 +67,13 @@ Po każdym odświeżeniu kursów (`sb_tasiemki.py`) uruchom `python3 -I tasiemki
 Przy dobrej okazji zapisuje nową tasiemkę w bloku `/*TAS*/` i dopisuje wyniki do poprzednich. Najpierw uruchom `wyniki.py`.
 Bez `--nowa` tylko dopisuje wyniki. Zapisanych tasiemek nie zmieniaj ani nie usuwaj.
 
-**Od 28.12.2026 tasiemki rzadko, nie codziennie (decyzja właściciela).** `--nowa` układa zestaw tylko przy okazji: ostatnia jest starsza niż 7 dni, a tasiemka z kursem 20 oddaje średnio co najmniej 70 zł ze 100 (dotychczasowe: 54–67 zł, więc nadal nie zarabia). Skrypt wypisuje „Okazja na tasiemkę: TAK/NIE”. Przy NIE nie układaj jej na siłę.
+**Od 28.12.2026 tasiemki rzadko, nie codziennie (decyzja właściciela).** `--nowa` układa zestaw tylko przy okazji: ostatnia jest starsza niż 7 dni, a tasiemka z kursem 20 oddaje średnio co najmniej 65 zł ze 100 (czyli nadal nie zarabia). Skrypt wypisuje „Okazja na tasiemkę: TAK/NIE”. Przy NIE nie układaj jej na siłę. `--teraz` pomija czekanie, używaj tylko na wyraźną prośbę właściciela.
+
+**Od 30.12.2026 tasiemki z bet builderów (polecenie właściciela): mało meczów, a z każdego po kilka typów**, zamiast kilkunastu meczów po jednym typie. Kurs 20 to 5 meczów, 50 to 6, 100 to 7; mecze się nie powtarzają. Układa je `buildery.py` (podgląd bez zapisu: `python3 -I buildery.py`), metoda jest w jego opisie. Najważniejsze:
+- Tylko gotowe bet buildery z oferty Superbetu, bo mają prawdziwy łączny kurs. Kursów typów z jednego meczu nigdy nie mnoż: ani kursu, ani szansy nie dostaniesz z mnożenia.
+- Po 3 typy z meczu. Na 7248 zestawach (30.12) najlepsze trójki oddawały ok. 95 zł ze 100, a typowy zestaw z 4 typów 75 zł i z 5 typów 57 zł. W co najmniej 3 z 5 meczów zestaw zawiera wynik („X nie przegra” albo „X wygra”).
+- Obron bramkarzy w gotowych zestawach nie ma (0 z 338 meczów), choć właściciel sam je gra.
+- Tylko ligi, w których ESPN podaje rożne, kartki i celne (`LIGI`), bo inaczej nie da się rozliczyć. Mecz wchodzi, gdy wejdą wszystkie jego typy; aplikacja pokazuje ✅/❌ przy każdym osobno.
 
 ## Wirtualny balans (tylko pełny kod)
 
@@ -236,8 +242,8 @@ Uczenie się jest częścią każdej aktualizacji: `tasiemki.py` sam uruchamia `
 
 ## Tasiemki (zakładka Bonus)
 
-Tasiemki biorą wszystkie mecze piłki nożnej i koszykówki z publicznej oferty Superbetu (bez lig polskich).
-Odśwież je przed wgraniem (dni w czasie polskim, od dziś do jutra):
+`sb_tasiemki.py` pobiera kursy wszystkich meczów piłki nożnej i koszykówki z publicznej oferty Superbetu (bez lig polskich). Do 28.12 układały się z nich tasiemki, dziś służą kuponom dnia i analizom; nowe tasiemki pobierają ofertę same (`buildery.py`).
+Odśwież kursy przed wgraniem (dni w czasie polskim, od dziś do jutra):
 
 ```bash
 python3 sb_tasiemki.py /tmp/app.html 2026-12-21 2026-12-22
