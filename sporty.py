@@ -7,7 +7,7 @@ Mecze: każdy z oferty Superbetu na 7 dni. Tenis tylko duże turnieje (bez ITF, 
 Szanse: NFL 80% kurs + 20% analiza, NHL średnia kursu i analizy, tenis z kursów (w teście dokładniejsze od rankingu). Sumy i handicapy z kursów bez marży.
 Kupony dnia (na niby, poza balansem): kurs 2, 5 i 10, jeden typ z meczu, ten sam typ najwyżej w 2 kuponach. Do 6 godzin przed pierwszym meczem dnia są wstępne i układają się od nowa, potem się nie zmieniają.
 Kurs 2: łączny kurs co najmniej 2,10 (polecenie właściciela z 29.12, 22:30), 2-3 typy, każdy co najmniej 60%; w pozostałych co najmniej 50%. Odpada: strona, której nasza analiza daje ponad 12 pkt proc. mniej niż kursy, mecz NFL z niepewnym rozgrywającym, suma, która w meczach u siebie i na wyjeździe wchodziła rzadziej niż w połowie, i mecz z wpisem `nie` w ../sporty-notatki.json.
-Notatki z wiadomości: ../sporty-notatki.json {"nazwa drużyny albo gracza": {"t": "tekst", "nie": 1}}. Dane: ../sporty.json (poza repozytorium).
+Notatki z wiadomości: ../sporty-notatki.json {"nazwa drużyny albo gracza": {"t": "tekst", "nie": 1, "qb": "rozgrywający NFL potwierdzony w wiadomościach"}}. Dane: ../sporty.json (poza repozytorium).
 """
 import base64, importlib.util, itertools, json, math, os, re, sys
 from datetime import datetime, timedelta
@@ -86,7 +86,7 @@ def udzial(t, D, W):
 
 def nfl_m(ev, sb, now, stare):
     N = modul('nfl'); R = N.mecze(); A = N.Analiza(); [A.ucz(r) for r in R]; W0 = N.wagi(A.T); ESPN = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/'
-    INJ = {t['displayName']: t['injuries'] for t in json.loads(N.get(ESPN + 'injuries'))['injuries']}; SC = {}
+    INJ = {t['displayName']: t['injuries'] for t in json.loads(N.get(ESPN + 'injuries'))['injuries']}; SC = {}; NOT = js('sporty-notatki.json', {})
     for d in {(datetime.fromisoformat(e['s'])).astimezone(N.NY).strftime('%Y%m%d') for e in ev}:
         for e in json.loads(N.get(ESPN + 'scoreboard?dates=' + d))['events']: SC[tuple(x['team']['displayName'] for x in sorted(e['competitions'][0]['competitors'], key=lambda x: x['homeAway'] == 'away'))] = e
     sez = R[-1]['season']; X = {v: k for k, v in N.DR.items()}; L = [(r['gameday'], X.get(r['home_team'], r['home_team']), X.get(r['away_team'], r['away_team']), int(r['home_score']), int(r['away_score'])) for r in R if r['season'] == sez and r['result']]
@@ -96,11 +96,10 @@ def nfl_m(ev, sb, now, stare):
         t = datetime.fromisoformat(e['s']).replace(tzinfo=None); r = next((r for r in R if (r['home_team'], r['away_team']) == (N.DR[h], N.DR[a]) and abs(datetime.fromisoformat(r['gameday']) - t) < timedelta(days=2)), None)
         od = sb.get('events/%s' % e['id'])['data'][0]['odds']; o = {x['name']: x['price'] for x in od if x['marketName'] == 'Zwycięzca (z dogrywką)' and x.get('status') == 'active'}
         if not r or set(o) != {'1', '2'}: continue
-        zl = lambda n: {z['athlete']['displayName'] for z in INJ.get(n, []) if z['status'] in ('Out', 'Injured Reserve')}
-        qb = [next((x for x in reversed(A.ost.get(N.DR[n], [])) if x[1] not in zl(n)), ('?', '?')) for n in (h, a)]
-        nie = [n for n, q in zip((h, a), qb) if any(z['status'] in ('Questionable', 'Doubtful') and (z['athlete'].get('position') or {}).get('abbreviation') == 'QB' and z['athlete']['displayName'] in {q[1]} | {x[1] for x in A.ost.get(N.DR[n], [])[-4:]} for z in INJ.get(n, []))]
+        qb = [N.rozgr(A, N.DR[n], n, INJ, NOT) for n in (h, a)]
+        nie = [n for n, q in zip((h, a), qb) if not NOT.get(n, {}).get('qb') and any(z['status'] in ('Questionable', 'Doubtful') and (z['athlete'].get('position') or {}).get('abbreviation') == 'QB' and z['athlete']['displayName'] in {q[1]} | {x[1] for x in A.ost.get(N.DR[n], [])[-4:]} for z in INJ.get(n, []))]
         q = sb.bez_marzy([o['1'], o['2']]); an = A.szansa(A.cechy(r, qb[0][0], qb[1][0]), W0); p = N.szansa(an, q[0]); T, B = N.opis(R, INJ, r, N.DR[h], N.DR[a], q[0], an, now); T = T[:-1]
-        T.append('Rozgrywający według ostatnich meczów i kontuzji: %s (%s) i %s (%s).%s' % (qb[0][1], h, qb[1][1], a, ' Niepewny występ rozgrywającego: %s, więc tego meczu nie bierzemy do kuponów.' % ', '.join(nie) if nie else ''))
+        T.append('Rozgrywający według ostatnich meczów, kontuzji i wiadomości: %s (%s) i %s (%s).%s' % (qb[0][1], h, qb[1][1], a, ' Niepewny występ rozgrywającego: %s, więc tego meczu nie bierzemy do kuponów.' % ', '.join(nie) if nie else ''))
         rh, ra = int(r['home_rest'] or 7), int(r['away_rest'] or 7); T.append('Odpoczynek: %s %d dni, %s %d dni.' % (h, rh, a, ra)); w = (SC.get((h, a)) or {}).get('weather') or {}
         dach = {'dome': 'hala', 'closed': 'dach zamknięty', 'open': 'dach otwarty', 'outdoors': 'otwarty stadion'}.get(r.get('roof'), 'brak danych o dachu')
         T.append('Boisko: %s.%s' % (dach, ' Prognoza: %d°C.' % round((w['temperature'] - 32) / 1.8) if w.get('temperature') is not None and r.get('roof') in ('outdoors', 'open') else ''))

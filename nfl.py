@@ -8,9 +8,10 @@ Dlaczego NFL: 28.12.2026 na wyraźnych faworytach Superbet zostawiał tu ok. 96,
 Zasada (właściciel, 28.12.2026: „stawiamy na nasze analizy, nie na faworytów”): drużynę wybiera nasza analiza, bez patrzenia, kto jest faworytem bukmachera.
 Analiza: siła drużyny z wyników (Elo, przewaga boiska), forma rozgrywającego i odpoczynek; wagi dopasowane do wszystkich dawnych meczów.
 Typ: analiza daje drużynie co najmniej 65%, albo co najmniej 55% i 6 pkt proc. więcej niż kurs bez marży. Bez ostatniej kolejki sezonu zasadniczego (18) i bez meczów, w których rozgrywający wybranej drużyny jest niepewny.
-Test (--test) na meczach od 2012 r., wagi tylko z wcześniejszych sezonów: 1763 typy, weszło 67%, z 100 zł wracało 98 zł (±1,7); typy, przy których bukmacher stawiał na rywala: 239, weszło 46%, wracało 104 zł (±7, za mało, żeby mówić o zysku). Marża rynku 2,8%, u Superbetu ok. 5,5%, więc trzeba liczyć o 1-2 zł mniej.
-Sama analiza jest zbyt pewna siebie (błąd 0,626, kursy 0,609), dlatego pokazywana szansa to 80% kursu i 20% analizy; na dawnych typach zgadzała się z wynikami.
+Test (--test) na meczach od 2012 r., wagi tylko z wcześniejszych sezonów: 1743 typy, weszło 67%, z 100 zł wracało 97,5 zł (±1,7); typy, przy których bukmacher stawiał na rywala: 204, weszło 47%, wracało 104 zł (±8, za mało, żeby mówić o zysku). Marża rynku 2,8%, u Superbetu ok. 5,5%, więc trzeba liczyć o 1-2 zł mniej.
+Sama analiza jest zbyt pewna siebie (błąd 0,625, kursy 0,612), dlatego pokazywana szansa to 80% kursu i 20% analizy; na dawnych typach zgadzała się z wynikami.
 Kupon tygodnia: 2-3 typy, kurs 1,90-3,00, najwyższa szansa razy kurs. Typy i kupon po zapisaniu się nie zmieniają. Nie wchodzą do wirtualnego balansu.
+Rozgrywający: ostatni zdrowy z danych nflverse, a gdy wiadomości mówią co innego, wpis `qb` w ../sporty-notatki.json (nflverse potrafi pokazywać nie tego, co ESPN: sprawdzać przy każdej aktualizacji). Od 30.12.2026 nowy rozgrywający startuje od -2 pkt.
 Typy są w ../nfl/typy.json (poza repozytorium), wyniki z ESPN.
 """
 import csv, importlib.util, io, itertools, json, math, os, re, sys, urllib.request
@@ -50,9 +51,9 @@ def wagi(T):
 
 
 class Analiza:
-    def __init__(s): s.E, s.Q, s.sez, s.T, s.ost = {}, {}, None, [], {}
+    def __init__(s): s.E, s.Q, s.sez, s.T, s.ost, s.im = {}, {}, None, [], {}, {}
     def cechy(s, r, qh=None, qa=None):
-        f = lambda q: (lambda z: z[0] / (z[1] + 8))(s.Q.get(q, [0, 0]))
+        f = lambda q: (lambda z: (z[0] - 16) / (z[1] + 8))(s.Q.get(q, [0, 0]))  # nowy rozgrywający startuje od -2 pkt: debiutanci grali średnio o 2,6 pkt gorzej, niż liczyła analiza (219 meczów od 2006)
         return [(s.E.get(r['home_team'], 1505) - s.E.get(r['away_team'], 1505) + (48 if r['location'] == 'Home' else 0)) / 25, f(qh or r['home_qb_id']) - f(qa or r['away_qb_id']), (int(r['home_rest'] or 7) - int(r['away_rest'] or 7)) / 7]
     def ucz(s, r):
         if r['season'] != s.sez: s.E = {k: 1505 + (v - 1505) * .67 for k, v in s.E.items()}; s.sez = r['season']; s.ost = {}
@@ -61,8 +62,18 @@ class Analiza:
         if r['season'] >= '2006': s.T.append((x, m))
         k = 20 * math.log(abs(m) + 1) * 2.2 / ((b if w else -b) * .001 + 2.2) * (w - p); s.E[h] = s.E.get(h, 1505) + k; s.E[a] = s.E.get(a, 1505) - k
         for q, z, t, n in ((r['home_qb_id'], 1, h, r['home_qb_name']), (r['away_qb_id'], -1, a, r['away_qb_name'])):
-            v = s.Q.setdefault(q, [0, 0]); v[0] = v[0] * .97 + z * (m - x[0]) / 2; v[1] = v[1] * .97 + 1; s.ost.setdefault(t, []).append((q, n))
+            v = s.Q.setdefault(q, [0, 0]); v[0] = v[0] * .97 + z * (m - x[0]) / 2; v[1] = v[1] * .97 + 1; s.ost.setdefault(t, []).append((q, n)); s.im[n] = q
     def szansa(s, x, W): return .5 * (1 + math.erf(sum(u * v for u, v in zip(W, x)) / 13 / 2 ** .5))
+
+
+def rozgr(A, t, n, INJ, NOT):
+    """Kto zacznie na rozegraniu: potwierdzony w wiadomościach (`qb` w ../sporty-notatki.json), a bez wpisu ostatni zdrowy"""
+    q = NOT.get(n, {}).get('qb')
+    if q:
+        if q not in A.im: print('  bez historii w lidze, liczony jak debiutant:', q)
+        return A.im.get(q, '?'), q
+    zl = {z['athlete']['displayName'] for z in INJ.get(n, []) if z['status'] in ('Out', 'Injured Reserve')}
+    return next((x for x in reversed(A.ost.get(t, [])) if x[1] not in zl), ('?', '?'))
 
 
 def test():
@@ -135,7 +146,7 @@ def main():
     wyniki(S['typy'], now); R = mecze(); AN = Analiza(); [AN.ucz(r) for r in R]; W0 = wagi(AN.T); m = modul('sb_tasiemki'); st = m.get('struct')['data']; T = {t['id']: t['localNames'].get('pl-PL') or '' for t in st['tournaments']}
     INJ = {t['displayName']: t['injuries'] for t in json.loads(get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'))['injuries']}
     u = now.astimezone(ZoneInfo('UTC')); L = m.get('events/by-date?currentStatus=active&offerState=prematch&startDate=%s&endDate=%s' % (u.strftime('%Y-%m-%d+%H:%M:%S'), (u + timedelta(days=7)).strftime('%Y-%m-%d+%H:%M:%S')))['data']
-    N = {b['id']: b for b in S['typy']}
+    N = {b['id']: b for b in S['typy']}; f = os.path.join(HERE, '..', 'sporty-notatki.json'); NOT = json.load(open(f, encoding='utf-8')) if os.path.exists(f) else {}
     for e in sorted(L, key=lambda e: e['matchDate']):
         g = [x.strip() for x in e['matchName'].split('·')]
         if e['sportId'] != 12 or not T.get(str(e['tournamentId']), '').endswith('NFL') or len(g) != 2: continue
@@ -145,11 +156,8 @@ def main():
         if not r: print('UWAGA: nie ma w terminarzu', g); continue
         od = {x['name']: x['price'] for x in m.get('events/%s' % e['eventId'])['data'][0]['odds'] if x['marketName'] == 'Zwycięzca (z dogrywką)' and x.get('status') == 'active'}
         if set(od) != {'1', '2'}: continue
-        def rozgr(t, n):  # kto rozgrywał ostatnio; gdy jest kontuzjowany, poprzedni zdrowy
-            zl = {z['athlete']['displayName'] for z in INJ.get(n, []) if z['status'] in ('Out', 'Injured Reserve')}
-            return next((x for x in reversed(AN.ost.get(t, [])) if x[1] not in zl), ('?', '?'))
-        qh, qa = rozgr(h, g[0]), rozgr(a, g[1]); o = [od['1'], od['2']]; q = m.bez_marzy(o); e1 = AN.szansa(AN.cechy(r, qh[0], qa[0]), W0); i = 0 if e1 >= .5 else 1; el = max(e1, 1 - e1)
-        qb = any(z['status'] in ('Questionable', 'Doubtful') and z['athlete']['displayName'] == (qh, qa)[i][1] for z in INJ.get(g[i], []))
+        qh, qa = rozgr(AN, h, g[0], INJ, NOT), rozgr(AN, a, g[1], INJ, NOT); o = [od['1'], od['2']]; q = m.bez_marzy(o); e1 = AN.szansa(AN.cechy(r, qh[0], qa[0]), W0); i = 0 if e1 >= .5 else 1; el = max(e1, 1 - e1)
+        qb = not NOT.get(g[i], {}).get('qb') and any(z['status'] in ('Questionable', 'Doubtful') and z['athlete']['displayName'] == (qh, qa)[i][1] for z in INJ.get(g[i], []))
         ok = wybor(el, q[i], o[i]) and not (r['game_type'] == 'REG' and r['week'] == '18') and not qb
         print('%s %s %s (%s) – %s (%s): analiza wskazuje %s %.0f%%, bukmacher daje %.0f%%, kurs %.2f%s' % ('TYP  ' if ok else 'pomijam', t.strftime('%d.%m %H:%M'), g[0], qh[1], g[1], qa[1], g[i], 100 * el, 100 * q[i], o[i], ' (niepewny rozgrywający)' if qb else ''))
         tx, br = opis(R, INJ, r, DR[g[i]], DR[g[1 - i]], q[i], el, now)
