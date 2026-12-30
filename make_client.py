@@ -7,8 +7,8 @@ Pakiet na mecze z wybranego czasu: python3 -I make_client.py app.html klient.htm
   Klient widzi mecze, kupony i tasiemki tylko z tego czasu; reszty nie ma w pliku. Dostep sie potem nie zamyka.
   Z dopiskiem /zamazane (okno:2026-12-24T00:00/2/zamazane) pozostale dni sa widoczne, ale kupony i analizy sa zamazane
   (pod rozmyciem jest wypelniacz, nie prawdziwe typy).
-  Z chwila po oknie (okno:2026-12-30T15:45/1 2026-12-31T15:45) kod zamyka sie o tej porze. Dopisek hokej na koncu dodaje zakladke hokeja
-  z dniami z okna (wyjatek na polecenie wlasciciela, 30.12.2026; bez niego hokej jest tylko na pelny kod).
+  Z chwila po oknie (okno:2026-12-30T15:45/1 2026-12-31T15:45) kod zamyka sie o tej porze. Dopisek claude na koncu: kod pokazuje
+  zakladke Claude z dni z okna (takze historie), z NFL i hokejem (wyjatek na polecenie wlasciciela, 30.12.2026; inne kody maja tryb Ja bez NFL i hokeja).
 Dostep konczy sie po podanym dniu (czas polski): aplikacja sie blokuje, a build.py przestaje dolaczac te wersje.
 """
 import json, re, sys
@@ -114,12 +114,14 @@ def rozloz(s):
     return segs, first
 
 
-def strip_window(s, kw):
+def strip_window(s, kw, stare=True, dod=()):
     """Usuwa z pliku mecze, oferte, kupony i tasiemki spoza okna (stare, rozliczone zostaja do statystyk).
     Te same zasady ma serwer/worker.js (funkcja zloz): zmieniaj oba miejsca naraz."""
     tz = ZoneInfo('Europe/Warsaw')
     inn = lambda x: kw[0] <= x < kw[1]
     segs, first = rozloz(s)
+    for d, t in dod:  # mecze z innych lig (WLA.X), ktorych nie ma w liscie M
+        first['f' + d] = min(first.get('f' + d, 9e15), kick(d, t))
     days = set()
     full = lambda k: inn(first.get(k, 0))
     good = lambda sp, d, t: inn(kick(d, t)) or full(sp + d)
@@ -130,7 +132,7 @@ def strip_window(s, kw):
     kd0 = min(days or {day0})
     cut = [k for sp, _, _, items in segs for k, _ in items if k and not good(sp, *k) and kick(*k) < kw[0]]
     for sp, a, b, items in reversed(segs):
-        s = s[:a] + ','.join(x for k, x in items if not k or good(sp, *k) or (k[0] < kd0 and k[0] < day0)) + s[b:]
+        s = s[:a] + ','.join(x for k, x in items if not k or good(sp, *k) or (stare and k[0] < kd0 and k[0] < day0)) + s[b:]
     for name, f in (('TX=', lambda x: inn(kick(x[1], x[2])) or x[1] in days),
                     ('TASH=', lambda T: all(inn(min(kick(l[1], l[2]) for l in L)) for L in T['t'].values())),
                     ('BETS=', lambda b: full(b['sp'] + b['d']) or b['d'] < kd0)):
@@ -163,48 +165,49 @@ def dane(s, n):
     return json.JSONDecoder().raw_decode(s[s.index(n) + len(n):])[0]
 
 
-def wspolne(s):
-    """Dni z WSPD (tryb Ja ma te same mecze i kupony co tryb Claude): zwykly kod dostaje z WLA tylko te mecze, a ich wyniki trafiaja do FIN"""
+def wspolne(s, zakres=None):
+    """Dni z WSPD (tryb Ja ma te same mecze i kupony co tryb Claude): zwykly kod dostaje z WLA tylko te mecze, a ich wyniki trafiaja do FIN.
+    zakres (pierwszy, ostatni dzien): kod z zakladka Claude, wszystkie te dni, a mecze bez analizy Claude'a zostaja bez analizy"""
     D, W = dane(s, 'const WSPD='), dane(s, 'const WLA=')
-    jest = lambda q, v: q[:10] in D['b' if 'wlk' in v else 'f']
+    jest = lambda q, v: zakres[0] <= q[:10] <= zakres[1] if zakres else q[:10] in D['b' if 'wlk' in v else 'f']
     A = {q: v for q, v in W['A'].items() if jest(q, v)}
-    X = [{y: v[y] for y in ('d', 'time', 'l', 'h', 'a')} for q, v in W['X'].items() if q[:10] in D['f']]
-    F = {q: v for q, v in W['F'].items() if q[:10] in D['f']}
+    X = [{y: v[y] for y in ('d', 'time', 'l', 'h', 'a')} for q, v in W['X'].items() if jest(q, {})]
+    F = {q: v for q, v in W['F'].items() if jest(q, {})}
     zw = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     if F:
         s, n = re.subn(r'(/\*FIN\*/const FINASOF="[^"]*",FIN=\{)', lambda m: m[1] + zw(F)[1:-1] + ',', s); assert n == 1
     if A or X:
         i = s.index('/*WLA*/'); i = s.rindex('/*ADM*/', 0, i)
-        s = s[:i] + '/*WSP*/{const W=%s;W.X.forEach(wzM);for(const m of [...M,...BK]){const w=W.A[m.d+"|"+m.h+"|"+m.a];if(w&&m.an)wzA(m,w)}}/*WSPEND*/\n' % zw({'A': A, 'X': X}) + s[i:]
+        s = s[:i] + '/*WSP*/{const W=%s;W.X.forEach(wzM);for(const m of [...M,...BK]){const w=W.A[m.d+"|"+m.h+"|"+m.a];if(!m.an)continue;if(w)wzA(m,w);else if(%d){m.an=null;m.note="Do tego meczu nie ma analizy."}}}/*WSPEND*/\n' % (zw({'A': A, 'X': X}), bool(zakres)) + s[i:]
     return s.replace('Mecz dodany w trybie Claude. ', '')
 
 
-def hokej(s, kw):
-    """Kod zakladki hokeja z dniami z okna (dzien liczy sie, gdy jego pierwszy mecz jest w oknie). Bez NFL, tenisa, statystyk i balansu."""
-    m = re.search(r'/\*HOK\*/(.*?)/\*HOKEND\*/', s, re.S); h = m[1]; O = dane(h, 'const SPO='); X = O['x']
+def sporty(s, kw):
+    """NFL i hokej z dniami z okna (dzien liczy sie, gdy jego pierwszy mecz jest w oknie). Bez tenisa, statystyk i balansu."""
+    m = re.search(r'/\*HOK\*/(.*?)/\*HOKEND\*/', s, re.S); h = m[1]; O = dane(h, 'const SPO='); X = O['x']; J = {'kiedy': O['kiedy'], 'ten': [], 'x': {'m': [], 'k': [], 'l': {}, 'kiedy': X['kiedy']}}
     t = lambda x: datetime.fromisoformat(x['start']).timestamp() * 1000
-    pierw = {}
-    for x in X['m'] + O['nhl']:
-        if x.get('g', 'nhl') == 'nhl': pierw[x['start'][:10]] = min(pierw.get(x['start'][:10], 9e15), t(x))
-    D = {d for d, v in pierw.items() if kw[0] <= v < kw[1]}
-    M = [x for x in X['m'] if x['g'] == 'nhl' and x['start'][:10] in D]; T = [x for x in O['nhl'] if x['start'][:10] in D]
-    K = [x for x in X['k'] if x['g'] == 'nhl' and x['d'] in D]; dr = {n for x in M + T for n in (x['h'], x['a'])}
-    J = {'kiedy': O['kiedy'], 'nfl': [], 'kup': [], 'ten': [], 'nhl': T, 'kuph': [], 'x': {'m': M, 'k': K, 'l': {n: v for n, v in X['l'].items() if n in dr}, 'kiedy': X['kiedy']}}
+    for g, kup in (('nfl', 'kup'), ('nhl', 'kuph')):
+        W = [x for x in X['m'] if x['g'] == g]; pierw = {}
+        for x in W + O[g]: pierw[x['start'][:10]] = min(pierw.get(x['start'][:10], 9e15), t(x))
+        D = {d for d, v in pierw.items() if kw[0] <= v < kw[1]}; M = [x for x in W if x['start'][:10] in D]; J[g] = [x for x in O[g] if x['start'][:10] in D]
+        J[kup] = [k for k in O[kup] if set(k['ids']) <= {x['id'] for x in J[g]}]; J['x']['m'] += M; J['x']['k'] += [x for x in X['k'] if x['g'] == g and x['d'] in D]
+        for x in M + J[g]: J['x']['l'].update({n: X['l'][n] for n in (x['h'], x['a']) if n in X['l']})
     h, n = re.subn(r'/\*SPO\*/.*?/\*SPOEND\*/', lambda _: 'const SPO=%s;' % json.dumps(J, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'), h, flags=re.S); assert n == 1
     for a, b in (("L=SPX.M.filter(m=>m.g===g),days=DAYS;", "L=SPX.M.filter(m=>m.g===g),days=[];"), ("z=stxTypy([g],'a'),", ''),
                  (" liczy się do statystyk, ale nie do balansu.</b> ${N.o} Nasze typy: ${z.length?`weszło <b>${z.filter(b=>b.h).length} z ${z.length}</b>`:'jeszcze brak wyników'}.", '.</b> ${N.o}'),
-                 ('Liczy się do statystyk, ale nie do balansu.', ''), ("${[2,5,10].some(sk)?'Weszło dotąd: '+[2,5,10].filter(sk).map(t=>`kurs ${t} → ${sk(t)}`).join(', ')+'.':'Żaden kupon z tej zakładki nie jest jeszcze rozliczony.'}", '')):
+                 ('Liczy się do statystyk, ale nie do balansu.', ''), ("(L.find(m=>m.k0>NOWT())||{d:key(now)}).d", "(L.find(m=>m.k0>NOWT())||L[L.length-1]||{d:key(now)}).d")):
         assert h.count(a) == 1, (h.count(a), a[:60]); h = h.replace(a, b)
     return h + """
-document.querySelector('.sports').classList.add('pelne');$('bonusbtn').insertAdjacentHTML('beforebegin','<button id="nhlbtn" class="spbtn" aria-pressed="false">🏒 Hokej</button>');
-$('lamaki').insertAdjacentHTML('afterend','<main id="nhl" class="spm" hidden></main>');EXT.nhl='nhlbtn';EXTF.nhl=()=>nowe('nhl');$('nhlbtn').addEventListener('click',()=>extra('nhl'));
+document.querySelector('.sports').classList.add('pelne');
+for(const [k,n] of [['nfl','🏈 NFL'],['nhl','🏒 Hokej']])if(SPX.M.some(m=>m.g===k)){$('bonusbtn').insertAdjacentHTML('beforebegin',`<button id="${k}btn" class="spbtn" aria-pressed="false">${n}</button>`);
+  $('lamaki').insertAdjacentHTML('afterend',`<main id="${k}" class="spm" hidden></main>`);EXT[k]=k+'btn';EXTF[k]=()=>nowe(k);$(k+'btn').addEventListener('click',()=>extra(k))}
 for(const i of ['bonusbtn','lambtn','calbtn'])$(i).style.display='none';
 dayLegs=(A,t)=>{const b=BETS.find(b=>b.sp===(A[0].sp||'f')&&b.d===A[0].d&&b.k===t);return b?betL(b):[]};
 {const c0=dayCoupon;dayCoupon=(A,t)=>dayLegs(A,t).length?c0(A,t):`<p class="miss">${A.some(m=>kick(m)<=NOWT())?'Na ten dzień nie było kuponu z tym kursem.':'Na razie nie ma kuponu z tym kursem: z tych meczów nie da się ułożyć takiego, który by się opłacał. Sprawdzimy jeszcze raz przy aktualizacji.'}</p>`}
-// kazdy sport ma swoj dzien, wiec zakladka od razu go otwiera
-{let go=0;setTimeout(()=>{go=1});const r0=render;render=function(o){const X=(sport==='b'?BK:M).filter(kwM);if(go&&X.length&&!X.some(m=>m.d===key(sel)))sel=pdt(X[0].d);r0(o)}}
-{const D=(A,n)=>{const q=[...new Set(A.map(m=>m.d))].sort().map(d=>+d.slice(8)+' '+MG[+d.slice(5,7)-1]).join(' i ');return q&&n+' z '+q},T=[D(M.filter(kwM),'piłka nożna'),D(BK.filter(kwM),'koszykówka'),D(SPX.M,'hokej')].filter(Boolean);
-kwInfo=function(){$('kd').innerHTML='<span>🎟️</span><div><b>Kod działa do '+kwT(KW[1])+'.</b> W środku: '+T.join(', ')+', razem z kuponami.</div>'}}
+// po zmianie sportu otwiera sie dzien z najblizszymi meczami, a gdy takich nie ma, ostatni z historii
+{let ls=sport;const r0=render;render=function(o){if(sport!==ls){ls=sport;const X=(sport==='b'?BK:M).filter(kwM).map(m=>[m.d,kick(m)>NOWT()]).sort(),d=(X.find(x=>x[1])||(X.some(x=>x[0]===key(sel))?0:X[X.length-1])||[])[0];if(d)sel=pdt(d)}r0(o)}}
+{const dt=d=>+d.slice(8)+' '+MG[+d.slice(5,7)-1],T=[[M,'piłka nożna'],[BK,'koszykówka'],[SPX.M.filter(m=>m.g==='nhl'),'hokej']].map(([A,n])=>{const q=A.filter(m=>m.g||kwM(m)).map(m=>m.d).sort().pop();return q&&n+' z '+dt(q)}).filter(Boolean),od=[...M,...BK].filter(kwM).map(m=>m.d).sort()[0];
+kwInfo=function(){$('kd').innerHTML='<span>🎟️</span><div><b>Kod działa do __DO__.</b> W środku: '+T.join(', ')+', razem z kuponami, i historia od '+dt(od)+(SPX.M.some(m=>m.g==='nfl')?', także z NFL':'')+'.</div>'}}
 """
 
 
@@ -225,9 +228,9 @@ def jak_claude(s, zrodlo):
     return s
 
 
-def bez_balansu(s, wsp=True):
+def bez_balansu(s, wsp=True, zakres=None):
     if wsp:
-        s = wspolne(s)
+        s = wspolne(s, zakres)
     s, n = re.subn(r'/\*ADM\*/.*?/\*ADMEND\*/', '', s, flags=re.S)
 
     # kupony dnia zostaja te same co w pelnej wersji, ale bez stawek, dat postawienia i tasiemek
@@ -250,7 +253,7 @@ def main():
     kd = None; zamk = hok = False
     if do.startswith('okno:'):
         kd, do = do[5:], (sys.argv[4:] + ['2100-01-01'])[0]
-        zamk, hok = len(sys.argv) > 4, sys.argv[5:] == ['hokej']
+        zamk, hok = len(sys.argv) > 4, sys.argv[5:] == ['claude']
     end = datetime.fromisoformat(do).replace(tzinfo=ZoneInfo('Europe/Warsaw'))
     d = '%d.%02d' % (end.day, end.month)
     if 'T' in do:
@@ -259,7 +262,10 @@ def main():
         end += timedelta(days=1)
     ms = int(end.timestamp() * 1000)
     s = zrodlo = open(src, encoding='utf-8').read()
-    s, n, nb = bez_balansu(s)
+    if hok:
+        x0, ile = kd.split('/')[:2]; x0 = datetime.fromisoformat(x0)
+        zakres = (x0.strftime('%Y-%m-%d'), (x0 + timedelta(days=int(ile), minutes=-1)).strftime('%Y-%m-%d'))
+    s, n, nb = bez_balansu(s, zakres=zakres if hok else None)
     if hok:
         s = jak_claude(s, zrodlo)
     if kd == '__KW__':  # symulacja: okno wstawia panel
@@ -271,12 +277,12 @@ def main():
         full = s
         t0 = datetime.fromisoformat(t0).replace(tzinfo=ZoneInfo('Europe/Warsaw'))
         kw = [int(x.timestamp() * 1000) for x in (t0, t0 + timedelta(days=int(ile)))]
-        s, first, cut = strip_window(s, kw)
+        s, first, cut = strip_window(s, kw, not hok, [(x['d'], x['time']) for x in dane(zrodlo, 'const WLA=')['X'].values()] if hok else ())
         s = add_window(s, json.dumps(kw, separators=(',', ':')), first, cut)
         if zam:
             s = add_locked(s, full, kw)
         if hok:
-            a = '\nstart({});kwInfo();'; assert s.count(a) == 1; s = s.replace(a, '\n' + hokej(zrodlo, kw) + a[1:])
+            a = '\nstart({});kwInfo();'; assert s.count(a) == 1; s = s.replace(a, '\n' + sporty(zrodlo, kw).replace('__DO__', d) + a[1:])
     lock = ("<script>\n{const KON=%d;if(Date.now()>=KON){document.body.innerHTML='<main style=\"display:block;max-width:420px;margin:20vh auto;padding:24px;text-align:center\">"
             "<h1 style=\"font-size:26px;margin-bottom:10px\">Dostęp wygasł</h1><p>Ten kod działał do %s.</p></main>';throw new Error('Dostęp wygasł')}"
             "setInterval(()=>{if(Date.now()>=KON)location.reload()},30000);\n") % (ms, d if 'T' in do else d + ' włącznie')
@@ -285,7 +291,7 @@ def main():
     nu = s.count(a)
     if not kd or zamk:
         s = s.replace(a, a + "+' · dostęp do %s'" % d)
-    bad = [w for w in ('Mój balans', 'BAL0', 'balbtn', 'STK=', '"typ":"t"', 'saldo.py', 'betR', 'const WLA=', 'sztosTryb', 'trybbtn', 'stabtn', 'const STA=', 'nflbtn', 'tenbtn') if w in s] + re.findall(r'"st":\s*[\d.]+', s)[:1]  # "st":[…] to przewidywane statystyki, liczba to stawka
+    bad = [w for w in ('Mój balans', 'BAL0', 'balbtn', 'STK=', '"typ":"t"', 'saldo.py', 'betR', 'const WLA=', 'sztosTryb', 'trybbtn', 'stabtn', 'const STA=', 'tenbtn') if w in s] + re.findall(r'"st":\s*[\d.]+', s)[:1]  # "st":[…] to przewidywane statystyki, liczba to stawka
     if (n, nb, nl, nu) != (3, 1, 1, 1) or bad:
         sys.exit('Blad wersji klienta: %s %s' % ((n, nb, nl, nu), bad))
     open(dst, 'w', encoding='utf-8').write(s)
