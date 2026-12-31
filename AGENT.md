@@ -310,7 +310,7 @@ Właściciel poprosił jednorazowo, żeby kupony na piłkę 30.12 i koszykówkę
 
 ## Przegląd typów z 30.12.2026 (zrobiony 31.12, na polecenie właściciela)
 
-Kupony z 30.12: 7 przegranych z 7 (Ja: NBA i piłka po 3, Claude: piłka 3, te same co Ja), wszedł tylko NBA Claude 1,87. Co było naszym błędem, a nie pechem:
+Kupony z 30.12: Ja 0 z 6 (NBA i piłka po 3), Claude 1 z 4 (piłka 0 z 3, te same kupony co Ja; wszedł NBA 1,87). Co było naszym błędem, a nie pechem:
 - **Zaniżone celne i rożne.** Na 4309 meczach z 2026 roku celnych było stale o 3,4% więcej, niż mówiła prognoza, a rożnych tym więcej, im większy faworyt. Dlatego „poniżej” na faworytów wyglądało lepiej, niż było. Poprawione w `pilka.py` (WAGI). Typy z 30.12 na celne Arsenalu, Newcastle i Chelsea oraz rożne Brentfordu po poprawce się nie opłacają, więc by nie powstały.
 - **Ten sam pomysł w trzech kuponach.** Zasada „niepewny typ najwyżej w 2 z 3 kuponów” porównywała napis, więc Orlando +9,5, +7,5 i +5,5 ją omijało (w 7 z 15 dni był taki pomysł we wszystkich trzech). Od kuponów na 2.01.2027 liczy się mecz i strona (`pomysl` w aplikacji i w `sporty.py`). To jedyna zmiana w układaniu kuponów Ja.
 - **Ręczna zamiana kuponu omijała zasady.** Wymieniony 30.12 kurs 10 Claude miał Villa – Liverpool, który był już w kursie 2. `wlasne.py` wypisuje teraz UWAGA. Zamieniając kupon ręcznie, sprawdź: mecz tylko w jednym kuponie Claude i pomysł najwyżej w 2 kuponach Ja.
