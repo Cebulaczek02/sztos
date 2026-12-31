@@ -95,8 +95,8 @@ def main():
     if not para: return print('Próba: brak kuponów do porównania')
     para += [['F' + i, app[i]['L'], B[i]['F'], app[i]['st']] for i in B if i in app and B[i].get('F')]
     r = tas.run_js(s, now, ";{const w=L=>{const Q=betL({L,mp:0}),h=Q.map(legHit);const fin=L.every(([sp,d,t,l,ho,a])=>FIN[d+'|'+ho+'|'+a]);return !fin?null:h.some(x=>x===false)?0:h.some(x=>x===null||x===undefined)&&!Q.every(l=>legO(l)===1||legHit(l))?null:Q.reduce((a,l)=>a*legO(l),1)};print('@@'+JSON.stringify(%s.map(([i,a,b,st])=>[i,w(a),w(b),st])))}" % json.dumps(para))
-    S = {}
-    for i, a, b, st in r:
+    S = {}; od = '2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else ''   # od 2.01.2027 statystyki od zera
+    for i, a, b, st in [x for x in r if x[0].split('|')[2] >= od]:
         k = i.split('|')[-1]
         if a is not None and b is not None:
             for q in (['faworyci'] if i[0] == 'F' else [k, 'razem']):

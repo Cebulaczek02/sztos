@@ -335,7 +335,7 @@ KUPONY = """;{const N=NOWT(),S=bal(),has=new Set(BETS.map(b=>b.id)),out=[],days=
 for(const [q,A] of Object.entries(days).sort((a,b)=>a[0].slice(2)<b[0].slice(2)?-1:1)){const [sp,d]=q.split('|');if(!A.every(m=>kick(m)>N)||sp==='f'&&Math.min(...A.map(kick))-N>ZAMH*36e5)continue;for(const k of TD){const id='d|'+q+'|'+k;if(has.has(id))continue;const L=dayLegs(A,k);if(!L.length||L.reduce((a,l)=>a*l.o,1)<k*(k===2?.92:.9))continue;const st=S.stake(L,k);if(st>free)continue;free-=st;
 out.push({id,typ:'d',sp,d,k,st,mp:L.minP||0,L:L.map(l=>[l.x.sp||'f',l.x.d,l.x.time,l.x.l||'',l.x.h,l.x.a,l.t,l.o,Math.round(l.p*1000)/1000,1])})}}
 print('@@'+JSON.stringify({out,B:S.B,play:S.play,won:S.won,n:S.done.length}))}"""
-SPR = ";print('@@'+JSON.stringify(Object.entries(WLA.P||{}).map(([k,x])=>{const [d,h,a]=k.split('|'),m=[...M,...BK].find(m=>m.d===d&&m.h===h&&m.a===a);return [k,m?legHit({t:x[0],o:x[1],x:m}):null]}).filter(x=>x[1]===true||x[1]===false)))"
+SPR = ";print('@@'+JSON.stringify(Object.entries(WLA.P||{}).filter(([k])=>k.slice(0,10)>=odZ()).map(([k,x])=>{const [d,h,a]=k.split('|'),m=[...M,...BK].find(m=>m.d===d&&m.h===h&&m.a===a);return [k,m?legHit({t:x[0],o:x[1],x:m}):null]}).filter(x=>x[1]===true||x[1]===false)))"
 off = lambda s: s.replace("const TRYB=", "const TRYB=false&&", 1)
 
 
@@ -344,7 +344,7 @@ def main():
     X = tas.run_js(s, now, MECZE); F = [m for m in X if m['sp'] == 'f']; N = [m for m in X if m['sp'] == 'b']; k = lambda m: '|'.join((m['d'], m['h'], m['a']))
     [W.setdefault(z, {}) for z in 'XFZEPK']; wyniki_x(W, now); zdarzenia_f(W, now); PROBA = '--proba' in sys.argv; KP = os.path.join(HERE, '..', 'kursy')
     zap = lambda: RX.sub(lambda _: '/*WLA*/const WLA=%s;/*WLAEND*/' % json.dumps(W, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/').replace('*/', '* /'), s, count=1)
-    sprawdz(W, tas.run_js(off(zap()), now, SPR))
+    sprawdz(W, tas.run_js(off(zap()), now, SPR)); W['K0'] = '2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else ''   # od tego dnia statystyki od zera
     try: KO = json.load(open(os.path.join(KP, 'kontuzje-off.json'), encoding='utf-8'))
     except OSError: KO = {}
     zapis = lambda q, N: ([W['P'].pop(z) for z in [z for z in W['P'] if z.startswith(q + '|')]], W['P'].update({q + '|' + n: v for n, v in N.items()}))

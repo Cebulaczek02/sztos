@@ -222,7 +222,7 @@ def jak_claude(s, zrodlo):
     for a, b in (('function settle(){const S={};', 'const WSK=%s,WSD=%s;function settle(){return WSK;const S={};' % (zw(S['s']), zw(S['d']))),
                  ("return x&&x[1]?Math.round(x[0]/x[1]*100)+'%':SK.w", "return x&&x[1]?x[0]+' z '+x[1]:SK.w"),
                  ('<span class="sk">%</span>skuteczność kuponów dnia z tym kursem ${SPN()}, liczona osobno dla każdego kursu ze wszystkich rozliczonych dni', 'Nad kursem: ile kuponów dnia z tym kursem weszło ${SPN()}, ze wszystkich rozliczonych dni'),
-                 ("' ('+[...new Set([...M,...BK].filter(m=>m.an&&fin(m)&&(m.sp||'f')===sport).map(m=>+m.d.slice(8)+'.'+m.d.slice(5,7)))].join(', ')+')'", "' ('+WSD[sport]+')'"),
+                 ("' ('+[...new Set([...M,...BK].filter(m=>m.an&&fin(m)&&(m.sp||'f')===sport&&m.d>=odZ()).map(m=>+m.d.slice(8)+'.'+m.d.slice(5,7)))].join(', ')+')'", "' ('+WSD[sport]+')'"),
                  ("""<span class="sk">%</span>skuteczność ${id==='d'?'kuponów dnia':'kuponów meczu'} z tym kursem ${SPN()}, liczona osobno dla każdego kursu ze wszystkich rozliczonych meczów""", "Nad kursem: ile ${id==='d'?'kuponów dnia':'kuponów meczu'} z tym kursem weszło ${SPN()}, ze wszystkich rozliczonych meczów")):
         assert s.count(a) == 1, (s.count(a), a[:80]); s = s.replace(a, b)
     return s

@@ -128,7 +128,7 @@ def main():
             if 1.9 <= o <= 4 and (not best or v > best[2]): best = (o, p, v, c)
     if KUPONY and best and not any(datetime.fromisoformat(b['start']) > now for k in S['kupony'] for b in S['typy'] if b['id'] in k['ids']):
         S['kupony'].append({'ids': [b['id'] for b in best[3]], 'o': round(best[0], 2), 'p': round(best[1], 3), 'kiedy': now.strftime('%d.%m, %H:%M')}); print('KUPON NHL kurs %.2f szansa %.0f%%: %s' % (best[0], 100 * best[1], ', '.join(b['typ'] for b in best[3])))
-    json.dump(S, open(ft, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); Z = [b for b in S['typy'] if b['r'] in (0, 1)]
+    json.dump(S, open(ft, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); od = '2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else ''; Z = [b for b in S['typy'] if b['r'] in (0, 1) and b['start'][:10] >= od]   # od 2.01.2027 statystyki od zera
     print('NHL: typów %d, rozliczone %d, weszło %d%s' % (len(S['typy']), len(Z), sum(b['r'] for b in Z), ', z 100 zł wraca %.0f zł' % (100 * sum(b['r'] * b['o'] for b in Z) / len(Z)) if Z else ''))
 
 

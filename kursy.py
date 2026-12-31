@@ -87,7 +87,7 @@ def main():
     out = [[x['sp'], x['start'], x['h'], x['a'], x['t'], x['o'], x['kiedy'], *x['L'][-1]] for x in K.values() if x['L']]
     v = RX.search(s); w = json.dumps({'kiedy': now.strftime('%d.%m, %H:%M'), 'K': sorted(out, key=lambda x: x[1])}, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     open(sys.argv[1], 'w', encoding='utf-8').write(s[:v.start()] + '/*STA*/const STA=' + w + ';/*STAEND*/' + s[v.end():])
-    G = [x for x in out if datetime.strptime(x[1], '%Y-%m-%dT%H:%M').replace(tzinfo=PL) <= now]
+    G = [x for x in out if datetime.strptime(x[1], '%Y-%m-%dT%H:%M').replace(tzinfo=PL) <= now and x[1] >= ('2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else '')]
     print('Kursy: śledzone typy %d, zapisane teraz %d z %d; po meczach %d%s' % (len(K), n, len(W), len(G), ', kurs spadł w %d, wzrósł w %d, ze 100 zł wg kursu końcowego %.1f zł' % (sum(x[8] < x[5] for x in G), sum(x[8] > x[5] for x in G), 100 * sum(x[5] * x[9] for x in G) / len(G)) if G else ''))
 
 

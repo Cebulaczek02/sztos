@@ -20,10 +20,10 @@ START = '2026-12-27'   # wcześniejsze dni są rozliczone albo postawione
 K, MIN_N, MIN_R = 60, 8, .85   # waga ostrożności (w typach), najmniej typów, największa obniżka
 KN, ST0, SD0 = 300, 17.8, 13.7    # rozrzut wyników NBA wokół linii bukmacherów: 4158 meczów z lat 2023-2026 (sprawdzone 28.12.2026)
 DUMP = r'''
-;{const R={},add=(l,x)=>{if(voidL({...l,x}))return;const k=legHit(l);if(k===true||k===false)R[[x.sp||'f',x.d,x.h,x.a,l.t].join('|')]=[x.sp||'f',nauKat(l.t),l.p/nauR(x.sp,x.d,l.t),k?1:0,x.d+x.h]};
+;{const R={},add=(l,x)=>{if(x.d<odZ()||voidL({...l,x}))return;const k=legHit(l);if(k===true||k===false)R[[x.sp||'f',x.d,x.h,x.a,l.t].join('|')]=[x.sp||'f',nauKat(l.t),l.p/nauR(x.sp,x.d,l.t),k?1:0,x.d+x.h]};
 for(const T of TASH)for(const k in T.t)for(const l of tasL(T)(k))add(l,l.x);
 for(const b of BETS)for(const l of betL(b))add(l,l.x);
-print('@@'+JSON.stringify({L:Object.values(R),B:BK.filter(m=>m.an&&fin(m)).map(m=>[m.s,fin(m).s])}))}
+print('@@'+JSON.stringify({L:Object.values(R),B:BK.filter(m=>m.an&&fin(m)&&m.d>=odZ()).map(m=>[m.s,fin(m).s])}))}
 '''
 
 

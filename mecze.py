@@ -27,8 +27,9 @@ def main():
     for c in R['N']:
         if c['id'] not in ma: c['kiedy'] = now.strftime('%d.%m, %H:%M'); B.append(c)
     json.dump(B, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    od = '2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else ''   # od 2.01.2027 statystyki od zera
     for T in (1.3, 1.5, 2, 5):
-        z = [c for c in B if c['k'] == T]; r = [c for c in z if 'r' in c]; w = sum(c['r'] * c['o'] for c in r)
+        z = [c for c in B if c['k'] == T and c['id'][:10] >= od]; r = [c for c in z if 'r' in c]; w = sum(c['r'] * c['o'] for c in r)
         print('kurs %s: zapisane %d, rozliczone %d, weszło %d, zwrot ze 100 zł: %s, po podatku %s' % (T, len(z), len(r), sum(c['r'] for c in r), '%.0f' % (100 * w / len(r)) if r else '-', '%.0f' % (88 * w / len(r)) if r else '-'))
     return B
 

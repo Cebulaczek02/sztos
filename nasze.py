@@ -35,7 +35,8 @@ def main():
         if (x.get('w') or x['o'] * x['q'] >= MIN_W) and (x.get('w') or .45 <= x['q'] <= .85) and g not in ma:
             ma.add(g); B[k] = dict(x, q=round(x['q'], 3), kiedy=kiedy, r=None); print('NASZ TYP', x['d'], x['h'], '–', x['a'], '|', x['t'], x['o'], 'kurs %.0f%%, my %.0f%%' % (100 * x['p'], 100 * x['q']))
     json.dump(B, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    Z = [b for b in B.values() if b['r'] is not None]; V = [b for b in B.values() if b.get('o2')]
+    od = '2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else ''   # od 2.01.2027 statystyki od zera
+    Z = [b for b in B.values() if b['r'] is not None and b['d'] >= od]; V = [b for b in B.values() if b.get('o2') and b['d'] >= od]
     print('Nasze liczby: zapisane %d, rozliczone %d' % (len(B), len(Z)))
     for n in ('razem', 'rożnych', 'celnych', 'kartek', 'gola', 'Wygrana'):
         q = [b for b in Z if n == 'razem' or n in b['t']]

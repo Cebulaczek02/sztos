@@ -132,7 +132,7 @@ def main():
         print('%s %s %s – %s: faworyt %s kurs %.2f, szansa %.0f%%, Elo %s%s' % ('TYP  ' if ok else 'pomijam', t.strftime('%d.%m %H:%M'), *g, g[i], min(a, b), 100 * p, '%.0f%%' % (100 * el) if el is not None else 'brak danych', '' if ok else ''))
         if ok: B.append({'id': e['eventId'], 'k': plec, 'tur': n, 'start': t.isoformat(), 'a': g[0], 'b': g[1], 'typ': g[i], 'o': min(a, b), 'p': round(p, 3), 'elo': round(el, 3), 'kiedy': now.strftime('%d.%m.%Y, %H:%M'), 'r': None})
     json.dump(B, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print('Próba tenisa: zapisane %d, rozliczone: %s' % (len(B), licz([(b['p'], b['o'], b['r']) for b in B if b['r'] in (0, 1)])))
+    print('Próba tenisa: zapisane %d, rozliczone: %s' % (len(B), licz([(b['p'], b['o'], b['r']) for b in B if b['r'] in (0, 1) and b['start'][:10] >= ('2027-01-02' if now.strftime('%Y-%m-%d') >= '2027-01-02' else '')])))
 
 
 if __name__ == '__main__': main()
