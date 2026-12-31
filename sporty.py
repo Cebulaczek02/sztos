@@ -5,7 +5,7 @@
 
 Mecze: każdy z oferty Superbetu na 7 dni. Tenis tylko duże turnieje (bez ITF, UTR, challengerów i pokazówek).
 Szanse: NFL 80% kurs + 20% analiza, NHL średnia kursu i analizy, tenis z kursów (w teście dokładniejsze od rankingu). Sumy i handicapy z kursów bez marży.
-Kupony dnia (na niby, poza balansem): kurs 2, 5 i 10, jeden typ z meczu, ten sam typ najwyżej w 2 kuponach. Do 6 godzin przed pierwszym meczem dnia są wstępne i układają się od nowa, potem się nie zmieniają.
+Kupony dnia (na niby, poza balansem): kurs 2, 5 i 10, jeden typ z meczu, ten sam pomysł (mecz i strona, nawet przy innej linii) najwyżej w 2 kuponach. Do 6 godzin przed pierwszym meczem dnia są wstępne i układają się od nowa, potem się nie zmieniają.
 Kurs 2: łączny kurs co najmniej 2,10 (polecenie właściciela z 29.12, 22:30), 2-3 typy, każdy co najmniej 60%; w pozostałych co najmniej 50%. Odpada: strona, której nasza analiza daje ponad 12 pkt proc. mniej niż kursy, mecz NFL z niepewnym rozgrywającym, suma, która w meczach u siebie i na wyjeździe wchodziła rzadziej niż w połowie, i mecz z wpisem `nie` w ../sporty-notatki.json.
 Notatki z wiadomości: ../sporty-notatki.json {"nazwa drużyny albo gracza": {"t": "tekst", "nie": 1, "qb": "rozgrywający NFL potwierdzony w wiadomościach"}}. Dane: ../sporty.json (poza repozytorium).
 """
@@ -174,6 +174,11 @@ def rozlicz(S, sb, now):
         if k.get('r') is None and all(l.get('r') is not None for l in k['L']): k['r'] = int(all(l['r'] for l in k['L'])); k['O'] = round(math.prod(1 if l['r'] == -1 else l['o'] for l in k['L']), 2); print('KUPON', k['g'], k['d'], 'kurs', k['k'], 'wszedł' if k['r'] else 'nie wszedł')
 
 
+def pomysl(t):
+    """Ten sam pomysł, nawet gdy linia jest trochę inna (jak w aplikacji, od 31.12.2026): Seattle -3,5 i Seattle -6,5 to jedno"""
+    r = re.match(r'Wygrana (.+?)(?: \(z dogrywką\))?$|(.+?) (?:wygra różnicą|przegra najwyżej|wygra co najmniej)', t); return 'za ' + (r[1] or r[2]) if r else re.sub(r'\d+(?:,\d+)?', '#', t)
+
+
 def kupony(S, now):
     N = js('sporty-notatki.json', {}); D = {}
     for m in S['m']: D.setdefault((m['g'], m['start'][:10]), []).append(m)
@@ -200,11 +205,11 @@ def kupony(S, now):
                 for ids in itertools.combinations(PK, n):
                     for c in itertools.product(*(PK[i][:6 if n < 4 else 3 if n == 4 else 2] for i in ids if P[i])):
                         o = math.prod(x[1] for x in c)
-                        if not lo <= o <= hi or any(uz.get((i, x[0]), 0) >= 2 for i, x in zip(ids, c)): continue
+                        if not lo <= o <= hi or any(uz.get((i, pomysl(x[0])), 0) >= 2 for i, x in zip(ids, c)): continue
                         p = math.prod(x[2] for x in c); v = o * p * math.prod(1 + .2 * x[3] for x in c)
                         if not best or v > best[0]: best = (v, o, p, [dict(id=i, t=x[0], o=x[1], p=round(x[2], 3)) for i, x in zip(ids, c)])
             if not best: continue
-            for l in best[3]: uz[(l['id'], l['t'])] = uz.get((l['id'], l['t']), 0) + 1
+            for l in best[3]: uz[(l['id'], pomysl(l['t']))] = uz.get((l['id'], pomysl(l['t'])), 0) + 1
             S['k'].append(dict(g=g, d=d, k=kurs, L=best[3], O=round(best[1], 2), P=round(best[2], 4), kiedy=now.strftime('%d.%m, %H:%M'), zam=zam, r=None)); print('KUPON %s %s kurs %d: %.2f, szansa %.0f%%%s\n      %s' % (g, d, kurs, best[1], 100 * best[2], '' if zam else ' (wstępny)', '; '.join('%s %.2f %.0f%%' % (l['t'], l['o'], 100 * l['p']) for l in best[3])))
 
 

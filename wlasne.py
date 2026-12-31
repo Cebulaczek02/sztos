@@ -19,6 +19,9 @@ Metoda (od 28.12.2026, wieczór: użytkownik dał wolną rękę, „decydujesz t
 - kurs 2 (od 29.12, 22:30, polecenie użytkownika): łączny kurs co najmniej 2,10 (do 2,30, a gdy się nie da, do 2,50), jeden typ albo dwa z różnych meczów, szansa co najmniej 45%, tylko typy z szansą razy kurs od 1 (dayTwo w aplikacji). Gdy nic nie pasuje, kuponu nie ma;
 - od 29.12, wieczór: rożne, celne, kartki i suma goli (także „obie strzelą”) odpadają, gdy ta linia weszła w tym sezonie w mniej niż połowie co najmniej 7 meczów (gospodarz u siebie, gość na wyjeździe). Zasada z listy 100 punktów, jeszcze niesprawdzona na historii. Od 22:45 przy typie na jedną drużynę liczy się też, na co pozwalał rywal;
 - od 30.12, 23:30 (wniosek z celnych Arsenalu i Newcastle: daliśmy 61% i 51%, a podobne mecze 55% i 40%): prognoza rożnych i celnych to w 60% własna, a w 40% to, co było w podobnych meczach (`podobne`, test w opisie). Zastąpiło to zasadę z 29.12 (typ odpada, gdy szansa jest o ponad 5 pkt wyższa niż w podobnych meczach), która przy kartkach szkodziła;
+- od 31.12, 16:30 (przegląd typów z 30.12): prognoza celnych i rożnych przestała zaniżać faworytów (WAGI w pilka.py), a przy celnych nasze zdanie waży 1/3, nie 1/2 (WCEL). Na 122 prawdziwych liniach z 10 meczów (29-30.12) Superbet mylił się tu mniej niż my
+  (0,695 do 0,706 po poprawce); przy rożnych (255 linii) i kartkach (61) lepsi byliśmy my. Mała próba: wrócić do tego po ok. 100 rozliczonych typach na celne;
+- od 31.12: ręczna zamiana kuponu też musi pilnować zasady „jeden mecz w jednym kuponie dnia”. Skrypt wypisuje UWAGA, gdy mecz się powtarza (30.12 wymieniony kurs 10 miał Villa – Liverpool, który był już w kursie 2);
 - od 29.12, 23:55: w NBA szansa na wygraną idzie wprost z kursu DraftKings na zwycięzcę, a linie liczą się razem z ceną (wcześniej wygrana Hornets wychodziła na 53,5% zamiast ok. 52%);
 - od 29.12, wieczór: w NBA odpada strona, której nasza ocena z kontuzjami daje ponad 12 pkt proc. mniej niż kursy;
 - kupony krótkie (kurs 2 do 2 typów, 5 do 4, 10 do 5), z meczu najwyżej jeden typ, a mecz najwyżej w jednym kuponie dnia (dayOff i dayLegs w aplikacji). Skład wyjściowy nic istotnego nie dodaje (2015 meczów: celne ok. 3%, rożne 0).
@@ -94,7 +97,7 @@ def rynki(m, f, g=None):
             if q is None or o < 1.05: continue
             st = re.search(r'rożnych|kartek|celnych', t)
             if q > p * (1.25 if st else 1.1): continue
-            z = (p + q) / 2 if st else p + (g(t) if g else 0)
+            z = p + (q - p) * (WCEL if st[0] == 'celnych' else .5) if st else p + (g(t) if g else 0)
             if .2 <= z <= .96: L.append([t, o, round(z, 3)])
         if L: out.append([n, sorted(L, key=lambda x: -x[2])])
     return out
@@ -183,6 +186,7 @@ def trafnosc(kod, H, A, h, a, t, C={}):
 
 
 WSP = .4  # waga podobnych meczów w prognozie rożnych i celnych
+WCEL = 1 / 3  # waga własnej szansy na celne strzały obok kursu Superbetu (rożne i kartki: 1/2)
 
 
 def podobne(kod, ph, pa, po, n=1500, C={}):
@@ -276,6 +280,16 @@ def wybor(mk):
     L = [x for _, O in mk for x in O if x[2] >= .5]; b = max(L, key=lambda x: x[1] * x[2]) if L else None; pr = lambda x: '%.0f%%' % (100 * x)
     if b and b[1] * b[2] >= 1: return 'Mój wybór: „%s”, szansa %s przy kursie %s. Ze 100 zł wraca średnio ok. %.0f zł%s.' % (b[0], pr(b[2]), pl(b[1], 2), 100 * b[1] * b[2], ', więc według moich liczb kurs jest wyższy, niż powinien' if b[1] * b[2] >= 1.015 else ', czyli kurs jest mniej więcej uczciwy')
     return 'W tym meczu nie widzę typu, który by się opłacał: kursy są niższe, niż powinny być przy tych szansach.' + (' Najbliżej jest „%s”, szansa %s przy kursie %s.' % (b[0], pr(b[2]), pl(b[1], 2)) if b else '')
+
+
+def z_kuponu(W, q, lm, T):
+    """Mecz piłkarski z ułożonego kuponu dnia: pierwsze zdanie mówi o typie z kuponu i o tym, co stało się z jego kursem (31.12.2026).
+    Bez tego analiza pisała „nie widzę typu, który by się opłacał”, choć typ był w kuponie, tylko kurs zdążył spaść"""
+    for b, l in [(b, l) for b in W['B'] for l in b['L'] if '|'.join((l[1], l[4], l[5])) == q and not b.get('pr')]:
+        o = next((x[1] for _, O in lm for x in O if x[0] == l[6]), None); z = 'W kuponie dnia jest stąd „%s” po kursie %s, szansa ok. %.0f%%.' % (l[6], pl(l[7], 2), 100 * l[8])
+        if o and abs(o - l[7]) >= .02: z += ' Teraz kurs na ten typ to %s, %s.' % (pl(o, 2), 'więc wzięliśmy go po lepszej cenie' if o < l[7] else 'więc bukmacher ocenia go gorzej niż wtedy, gdy go wybierałem')
+        return [z] + T[1:]
+    return T
 
 
 def tekst_f(m, W, mk):
@@ -379,7 +393,7 @@ def main():
             S_ = pi.macierz(*w['k'][0]); V = podobne(c, w['k'][1][0], w['k'][1][2], 1 - sum(S_[i][j] for i in range(3) for j in range(3 - i)))
             if V: w['st'] = dict(w['st'], **{n_: [round((1 - WSP) * x_ + WSP * y_, 2) for x_, y_ in zip(w['st'][n_], q_)] for n_, q_ in (('Rzuty rożne', V[:2]), ('Strzały celne', V[2:]))})
             RY = rynki(m, lambda t: szansa_f(t, h, a, w), g); slabe = {t for _, O in RY for t, _, _ in O if any(n_ >= 7 and w_ < n_ / 2 for w_, n_ in trafnosc(c, n[2], n[3], h, a, t))}
-            mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); txt = tekst_f(m, w, mk)
+            mk, NP = popraw(W, KO, k(m), 'f', RY, slabe); mk, txt = w_kuponie(W, k(m), mk, tekst_f(m, w, mk)); txt = z_kuponu(W, k(m), m['lm'], txt)
             if k(m) in KO: txt.insert(1, tekst_k(k(m), KO[k(m)]))
             wiele = any(z['HomeTeam'] == w['on'][0] and z['AwayTeam'] == w['on'][1] and pi.z_kursow(z) for z in NAD)
             if wiele or m['dk']: txt.insert(2, 'Szanse na wynik i gole to %s.' % ('średnia z kursów wielu bukmacherów' if wiele else 'średnia z kursów Superbetu i DraftKings'))
@@ -428,7 +442,11 @@ def main():
             for l in b['L']:
                 if l[0] == 'f' and datetime.strptime(l[1] + l[2], '%Y-%m-%d%H:%M').replace(tzinfo=PL) > now: L_ = Q.setdefault('|'.join((l[1], l[4], l[5])), []); L_ += [l[6]] * (l[6] not in L_)
         json.dump(Q, open(os.path.join(KP, 'kandydaci.json'), 'w', encoding='utf-8'), ensure_ascii=False); print('PRÓBA: nic nie zapisane w aplikacji. Teraz: python3 -I kontuzje.py'); return
-    open(p, 'w', encoding='utf-8').write(zap())
+    open(p, 'w', encoding='utf-8').write(zap()); pow_ = {}
+    for b in W['B']:
+        for l in b['L']: pow_.setdefault((b['d'], b['sp'], l[4] + ' – ' + l[5]), set()).add(b['k'])
+    for (d, _, m), K in sorted(pow_.items()):
+        if len(K) > 1 and d >= now.strftime('%Y-%m-%d'): print('UWAGA: %s (%s) jest w kuponach %s, a mecz może być tylko w jednym kuponie dnia' % (m, d, ', '.join(map(str, sorted(K)))))
     print('Tryb OFF: analiz %d, balans %.2f zł, w grze %.2f zł, rozliczone %d, weszło %d' % (len(W['A']), r['B'], r['play'] + sum(b['st'] for b in r['out']), r['n'], r['won']))
     modul('wspolne').main(p)  # dni, w których tryb Ja ma te same kupony co Claude (WSPD)
 

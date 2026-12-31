@@ -308,6 +308,20 @@ Właściciel poprosił jednorazowo, żeby kupony na piłkę 30.12 i koszykówkę
 - Skrypty (`tasiemki.js` ustawia `SKRYPT`) widzą czysty tryb Ja, żeby próby i nauka się nie mieszały.
 - Kod na dobę: w `kody.json` wpis z `okno`, `do` i `claude:1`. Pokazuje dokładnie to, co zakładka Claude z dni z okna: piłkę, koszykówkę i hokej, także historię od 28.12 (NFL był przez chwilę, usunięty na prośbę właściciela 30.12) (`wspolne()`, `jak_claude()` i `sporty()` w `make_client.py`). Gdy Claude nie ma kuponu dnia, jest sam komunikat, nigdy kupon z trybu Ja. Nie ma w nim balansu, statystyk, tenisa, tasiemek ani łamaków, a o godzinie `do` się zamyka. Zakładkę Claude, NFL i hokej dawaj innemu kodowi tylko na wyraźne polecenie właściciela.
 
+## Przegląd typów z 30.12.2026 (zrobiony 31.12, na polecenie właściciela)
+
+Kupony z 30.12: 7 przegranych z 7 (Ja: NBA i piłka po 3, Claude: piłka 3, te same co Ja), wszedł tylko NBA Claude 1,87. Co było naszym błędem, a nie pechem:
+- **Zaniżone celne i rożne.** Na 4309 meczach z 2026 roku celnych było stale o 3,4% więcej, niż mówiła prognoza, a rożnych tym więcej, im większy faworyt. Dlatego „poniżej” na faworytów wyglądało lepiej, niż było. Poprawione w `pilka.py` (WAGI). Typy z 30.12 na celne Arsenalu, Newcastle i Chelsea oraz rożne Brentfordu po poprawce się nie opłacają, więc by nie powstały.
+- **Ten sam pomysł w trzech kuponach.** Zasada „niepewny typ najwyżej w 2 z 3 kuponów” porównywała napis, więc Orlando +9,5, +7,5 i +5,5 ją omijało (w 7 z 15 dni był taki pomysł we wszystkich trzech). Od kuponów na 2.01.2027 liczy się mecz i strona (`pomysl` w aplikacji i w `sporty.py`). To jedyna zmiana w układaniu kuponów Ja.
+- **Ręczna zamiana kuponu omijała zasady.** Wymieniony 30.12 kurs 10 Claude miał Villa – Liverpool, który był już w kursie 2. `wlasne.py` wypisuje teraz UWAGA. Zamieniając kupon ręcznie, sprawdź: mecz tylko w jednym kuponie Claude i pomysł najwyżej w 2 kuponach Ja.
+
+Co obserwować, bo próba jest mała (nic jeszcze nie zmieniać):
+- po naszym typie kurs częściej rośnie, niż spada (58 do 44 na 127 typach, ze 100 zł wg kursu końcowego 94,4 zł). `kursy.py` liczy to przy każdej aktualizacji. Kupon wstępny układaj zawsze ze świeżych kursów;
+- NBA „powyżej” punktów w kuponach Ja: dawaliśmy 56%, weszło 50%, a „poniżej” 57% i 67% (40 meczów). Wrócić do tego po ok. 100 typach;
+- celne strzały na prawdziwych liniach (10 meczów): Superbet dokładniejszy od nas, dlatego nasze zdanie waży 1/3 (WCEL w `wlasne.py`).
+
+Sprawdzone i odrzucone: święta nie dają więcej goli, strzałów ani rożnych (3373 mecze); inny rozrzut rożnych i celnych oraz większa waga podobnych meczów nic nie poprawiają.
+
 ## Zmiany z 31.12.2026
 
 - **Zerowanie statystyk od 2.01.2027 (polecenie właściciela z 29.12).** W aplikacji `ZER='2027-01-02'`, `odZ()`, `odMs()` i `odB(kupon)`: od północy 2.01 wszystkie liczniki i procenty (nad kursami, Statystyki, balans „Weszło”, NFL, hokej, tenis) biorą tylko mecze od tego dnia, w obu trybach. Do tego czasu widać stare liczby. Balans, historia i rozliczone kupony zostają. Skrypty (`nauka`, `wlasne`, `proba`, `nasze`, `mecze`, `nfl`, `nhl`, `tenis`, `kursy`) mają ten sam filtr, więc poprawki szans też uczą się od nowa. Starych danych nikt nie kasuje: żeby je policzyć, uruchom skrypt z wcześniejszą datą albo weź `../kopie/przed-zerowaniem-2026-12-31/`.

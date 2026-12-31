@@ -22,8 +22,10 @@ HL, K = 240, 8
 STAT = {'Rzuty rożne': ('HC', 'AC', .5, .4, 1.0), 'Strzały celne': ('HST', 'AST', .5, .4, 1.03), 'Faule': ('HF', 'AF', 1, 0, .98), 'Kartki': ('HY', 'AY', .5, -.1, .99)}
 # Wagi z regresji Poissona na 13 202 meczach pięciu lig (2019-2026, 28.12.2026). Uczone na starszych sezonach i sprawdzone na sezonach 2023-25 oraz 2025-27: lepsze od starych wag w obu
 # (celne ok. 7 i 2,4 odchylenia, kartki 4,2 i 6, faule 4,8 i 3,4). Rożne: liczą się też strzały, na które pozwala rywal; na liniach pięciu sezonów lepiej o 4 odchylenia dla drużyny i 2 dla sumy meczu. Zmęczenie, faza sezonu i pogoda nic nie dodawały.
-WAGI = {'Rzuty rożne': {'domc': -.08, 'A': .41, 'B': .37, 'sila': .18, 'strzB': .25, 'gole': .04},
-        'Strzały celne': {'1': .021, 'dom': -.094, 'A': .269, 'B': .148, 'sila': .206, 'strzA': .319, 'strzB': .429, 'gole': .23},
+# 31.12.2026, wniosek z przegranych „poniżej” na faworytów z 30.12 (Arsenal, Chelsea, Newcastle, Brentford): na 4309 meczach 18 lig z całego 2026 roku celnych było stale o 3,4% więcej, niż mówiła prognoza
+# (6 odchyleń), a rożnych tym więcej, im większy faworyt (3,7 odchylenia). Stąd celne '1' .021 -> .055 i rożne 'sila' .18 -> .217. Liczone bez sprawdzanego okresu: celne lepsze w 4 okresach z 4, rożne w 3 z 4 (zysk mały, ale prognoza przestała być zaniżona).
+WAGI = {'Rzuty rożne': {'domc': -.08, 'A': .41, 'B': .37, 'sila': .217, 'strzB': .25, 'gole': .04},
+        'Strzały celne': {'1': .055, 'dom': -.094, 'A': .269, 'B': .148, 'sila': .206, 'strzA': .319, 'strzB': .429, 'gole': .23},
         'Kartki': {'1': -.043, 'dom': .027, 'A': .514, 'B': .592, 'sila': -.066, 'fauA': .27, 'fauB': .296, 'rowny': .313, 'sedzia': .373, 'derby': .159},
         'Faule': {'1': -.016, 'dom': .005, 'A': .962, 'B': .968, 'sila': -.013, 'rowny': .134, 'derby': .07, 'gole': -.039}}
 # Własna ocena meczu bez kursów (28.12.2026): gole, celne, strzały i rożne obu drużyn oraz odpoczynek. Na 7826 meczach z lat 2022-2026 lepsza od samych goli (błąd 0,984 i 0,983 zamiast 0,988 i 0,991),
