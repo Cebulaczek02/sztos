@@ -167,7 +167,7 @@ def sedzia(G, s):
 
 
 def sedziowie(now):
-    """Sędziowie z komunikatu EFL (Championship, League One i Two, zwykle 2-4 dni przed meczem): {(dzień, gospodarz, gość): 'T Parsons'}. Kopia na 6 godzin w ../kursy/sedziowie.json, tam też 'r': sędziowie wpisani ręcznie (Premier League)"""
+    """Sędziowie z komunikatów EFL (Championship, League One i Two) i Premier League, zwykle 2-5 dni przed meczem: {(dzień, gospodarz, gość): 'T Parsons'}. Kopia na 6 godzin w ../kursy/sedziowie.json: 'm' EFL, 'p' Premier League, 'r' wpisani ręcznie (mają pierwszeństwo)"""
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kursy', 'sedziowie.json'); S = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {'kiedy': '', 'm': []}
     if S['kiedy'] < (now.replace(tzinfo=None) - timedelta(hours=6)).isoformat():
         try:
@@ -185,7 +185,18 @@ def sedziowie(now):
                     if q and d and m: M[d, m[0], m[1]] = q[1][0] + ' ' + q[2]; m = None
             if M: S = dict(S, kiedy=now.replace(tzinfo=None).isoformat(), m=[[*x, y] for x, y in M.items()]); json.dump(S, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
         except Exception as e: print('  sędziowie EFL niedostępni:', type(e).__name__)
-    return {tuple(x[:3]): x[3] for x in S['m'] + S.get('r', [])}
+        try:
+            api = lambda u: json.load(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0', 'Origin': 'https://www.premierleague.com'}), timeout=20)); M = {}
+            for c in api('https://api.premierleague.com/content/premierleague/TEXT/EN/?limit=15&offset=0&tagNames=franchise%3Areferees')['content']:
+                k = re.search(r'referee appointments: Matchweek (\d+)', c.get('title') or '', re.I); q = re.search(r'of the (20\d\d)/\d\d', c.get('body') or '')
+                if not k or not q: continue
+                Q = {m['matchId']: m for m in api('https://sdp-prem-prod.premier-league-prod.pulselive.com/api/v1/competitions/8/seasons/%s/matchweeks/%s/matches' % (q[1], k[1]))['data']}
+                for i, r in re.findall(r'data-match-reference="(\d+)"(?:(?!data-match-reference).)*?<strong>Referee:</strong>(?:&nbsp;|\s)*([^.<(]+)', c['body'], re.S):
+                    r = html.unescape(r).split()
+                    if i in Q and len(r) > 1: M[Q[i]['kickoff'][:10], Q[i]['homeTeam']['name'], Q[i]['awayTeam']['name']] = r[0][0] + ' ' + ' '.join(r[1:])
+            if M: S = dict(S, p=[[*x, y] for x, y in M.items()]); json.dump(S, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+        except Exception as e: print('  sędziowie Premier League niedostępni:', type(e).__name__, e)
+    return {tuple(x[:3]): x[3] for x in S['m'] + S.get('p', []) + S.get('r', [])}
 
 
 def staty(Z, h, a, lam, w=None, sed=None):
