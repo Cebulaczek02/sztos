@@ -26,7 +26,7 @@ def espn(date):
 LG = {'Premier League': 'eng.1', 'La Liga': 'esp.1', 'Serie A': 'ita.1', 'Bundesliga': 'ger.1', 'Ligue 1': 'fra.1',
       'Liga Mistrzów': 'uefa.champions', 'Liga Europy': 'uefa.europa', 'Superpuchar Włoch': 'ita.super_cup'}
 ALIAS = {'Atlético Madryt': 'Atlético Madrid', 'Athletic Bilbao': 'Athletic Club', 'Inter': 'Internazionale',
-         'Brighton': 'Brighton & Hove Albion', 'Tottenham': 'Tottenham Hotspur', 'Bournemouth': 'AFC Bournemouth', 'Newcastle': 'Newcastle United'}
+         'Brighton': 'Brighton & Hove Albion', 'Tottenham': 'Tottenham Hotspur', 'Bournemouth': 'AFC Bournemouth', 'Newcastle': 'Newcastle United', 'Real Madryt': 'Real Madrid', 'PSG': 'Paris Saint-Germain'}
 
 
 def G(u):
@@ -36,7 +36,7 @@ def G(u):
 def football(s, fin, now):
     """Mecze piłkarskie z analizą: wynik, rożne, kartki, celne strzały drużyn i zawodników."""
     pend = 0
-    for d, t, l, h, a in re.findall(r"\{d:'(\d{4}-\d\d-\d\d)',time:'(\d\d:\d\d)',l:'([^']+)',v:'[^']*',h:'([^']+)',a:'([^']+)',an:\{", s):
+    for d, t, l, h, a in re.findall(r"\{d:'(\d{4}-\d\d-\d\d)',time:'(\d\d:\d\d)',l:'([^']+)',v:(?:'[^']*'|\"[^\"]*\"),h:'([^']+)',a:'([^']+)',an:\{", s):
         key = f'{d}|{h}|{a}'
         k = datetime.strptime(d + ' ' + t, '%Y-%m-%d %H:%M').replace(tzinfo=PL)
         if key in fin or k > now or l not in LG:

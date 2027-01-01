@@ -181,7 +181,8 @@ def pomysl(t):
 
 def kupony(S, now):
     N = js('sporty-notatki.json', {}); D = {}
-    for m in S['m']: D.setdefault((m['g'], m['start'][:10]), []).append(m)
+    for m in S['m']:  # mecz, którego nie ma już w ofercie (np. wycofanie Noskovej, 1.01.2027), nie trafia do nowych kuponów
+        if m['kiedy'] == now.strftime('%d.%m, %H:%M') or datetime.fromisoformat(m['start']) <= now: D.setdefault((m['g'], m['start'][:10]), []).append(m)
     for (g, d), M in sorted(D.items()):
         st = min(datetime.fromisoformat(m['start']) for m in M); jest = [k for k in S['k'] if (k['g'], k['d']) == (g, d)]
         if st <= now or any(k['zam'] for k in jest): continue
@@ -242,7 +243,10 @@ def main():
             m['start'] = m.pop('s'); m['kiedy'] = now.strftime('%d.%m, %H:%M'); m['br'] += [N[x]['t'] for x in (m['h'], m['a']) if N.get(x, {}).get('t')]; I[m['id']] = m; n += 1
             print('%s %s %s – %s: %d%% / %d%%, analiza %s, kursy %.2f / %.2f%s' % (k, m['start'][5:16], m['h'], m['a'], round(100 * m['p']), round(100 - 100 * m['p']), '%d%%' % round(100 * m['an']) if m['an'] is not None else 'brak', *m['o'], ' NIEPEWNY ROZGRYWAJĄCY' if m['nie'] else ''))
         print(k, 'w ofercie', len(EV[k]), 'z analizą', n)
-    S['m'] = sorted(I.values(), key=lambda m: m['start']); kupony(S, now); S['kiedy'] = now.strftime('%d.%m, %H:%M'); loga(S)
+    S['m'] = sorted(I.values(), key=lambda m: m['start']); kupony(S, now); S['kiedy'] = now.strftime('%d.%m, %H:%M')
+    zost = {e['id'] for z in EV.values() for e in z} | {l['id'] for k in S['k'] for l in k['L']}; bez = [m for m in S['m'] if m['id'] not in zost and datetime.fromisoformat(m['start']) > now]
+    for m in bez: print('WYCOFANY Z OFERTY, usuwam:', m['g'], m['start'][5:16], m['h'], '–', m['a'])
+    S['m'] = [m for m in S['m'] if m not in bez]; loga(S)
     json.dump(S, open(PLIK, 'w', encoding='utf-8'), ensure_ascii=False)
 
 

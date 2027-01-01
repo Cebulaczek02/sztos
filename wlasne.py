@@ -235,9 +235,11 @@ def popraw(W, KO, q, sp, mk, zle2=()):
 
 
 def tekst_k(k, x):
+    """zr = źródło, gdy inne niż Sports Mole; brak = strony ('h', 'a'), o których źródło nic nie podaje"""
     _, h, a = k.split('|'); z = []
-    for n, b, q in ((h, x.get('h'), x.get('hq')), (a, x.get('a'), x.get('aq'))): z.append('%s: %s' % (n, '; '.join(filter(None, [b and 'nie zagra ' + ', '.join(b), q and 'niepewni ' + ', '.join(q)])) or 'brak zgłoszonych braków'))
-    return 'Kontuzje i zawieszenia (Sports Mole, %s). %s.%s' % (x['kiedy'], '. '.join(z), ' ' + x['uw'] if x.get('uw') else '')
+    for s, n in (('h', h), ('a', a)):
+        b, q = x.get(s), x.get(s + 'q'); z.append('%s: %s' % (n, '; '.join(filter(None, [b and ('nie zagrają ' if len(b) > 1 else 'nie zagra ') + ', '.join(b), q and 'niepewny występ: ' + ', '.join(q)])) or ('źródło nic nie podaje' if s in x.get('brak', []) else 'brak zgłoszonych braków')))
+    return 'Kontuzje i zawieszenia (%s, %s). %s.%s' % (x.get('zr', 'Sports Mole'), x['kiedy'], '. '.join(z), ' ' + x['uw'] if x.get('uw') else '')
 
 
 def zdarzenia(s):
