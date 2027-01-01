@@ -260,7 +260,13 @@ def wyniki_x(W, now):
         try: s = gx('%s%s/summary?event=%s' % (ESPN, *x['e']))
         except OSError: print('  ESPN nie odpowiada:', k); continue
         c = s['header']['competitions'][0]; n = c['status']['type']['name']
-        if not n.startswith(('STATUS_FULL_TIME', 'STATUS_FINAL')): print('  TRWA albo przełożony:', k, n); continue
+        t0 = datetime.strptime(x['d'] + x['time'], '%Y-%m-%d%H:%M').replace(tzinfo=PL)
+        if n in ('STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_ABANDONED') or abs(datetime.fromisoformat(c['date'].replace('Z', '+00:00')) - t0) > timedelta(hours=48):
+            # bukmacher czeka 48 godzin od planowanej godziny, potem typ liczy się z kursem 1,00
+            if now > t0 + timedelta(hours=48): W['F'][k] = {'s': [0, 0], 'off': 1}; print('  PRZEŁOŻONY', k, '-> zwrot, kurs 1,00')
+            else: print('  PRZEŁOŻONY', k, '-> czeka do', (t0 + timedelta(hours=48)).strftime('%d.%m, %H:%M'))
+            continue
+        if not n.startswith(('STATUS_FULL_TIME', 'STATUS_FINAL')): print('  TRWA:', k, n); continue
         S = {z['homeAway']: z for z in c['competitors']}; B = {t['team']['id']: {z['name']: float(z['displayValue'] or 0) for z in t.get('statistics', []) if re.fullmatch(r'[\d.]+', z['displayValue'] or '')} for t in s['boxscore']['teams']}; H, A = (B.get(S[z]['team']['id'], {}) for z in ('home', 'away'))
         f = {'s': [int(S['home']['score']), int(S['away']['score'])]}
         if H.get('wonCorners', 0) + A.get('wonCorners', 0) > 0:  # bez statystyk ESPN: rożne, kartki i celne zostają nierozliczone
@@ -383,6 +389,11 @@ def main():
                 if x.get('status') == 'active' and x['marketName'] in ('Mecz', 'Liczba goli'): o[x['marketName'] + x['name']] = x['price']
             q = {'AvgH': o.get('Mecz1'), 'AvgD': o.get('MeczX'), 'AvgA': o.get('Mecz2'), 'Avg>2.5': o.get('Liczba golipowyżej 2.5'), 'Avg<2.5': o.get('Liczba goliponiżej 2.5')}; q = q if o.get('Mecz1') and o.get('MeczX') and o.get('Mecz2') else None
             SBK[n] = pi.z_kursow(q) if q else None; r = razem(pi, q, e and e[4]); R[n[1:]] = dict(r, sb=1) if r else None; ID[n] = e and e[0]; m['dk'] = bool(e and e[4])
+            z0 = next((z for z in NAD if z['HomeTeam'] == n[2] and z['AwayTeam'] == n[3] and pi.z_kursow(z)), None)
+            if z0 is not None and q and m['dk'] and pi.z_kursow(r):
+                # średnia z football-data bywa sprzed kilku godzin albo dni; gdy świeże kursy Superbetu i DraftKings razem są już gdzie indziej (o ponad 1,5 pkt proc.), liczą się świeże (1.01.2027: Milan po kontuzji Rabiota wyglądał na okazję tylko przez starą średnią)
+                x_, y_ = pi.z_kursow(z0), pi.z_kursow(r); roz = [round(100 * (v - u), 1) for u, v in zip((*x_[0], x_[1]), (*y_[0], y_[1]))]
+                if max(map(abs, roz)) > 1.5: NAD.remove(z0); print('  stara średnia kursów, biorę świeże: %s – %s (zmiana 1/X/2/ponad 2,5 gola: %s)' % (m['h'], m['a'], roz))
         pi.superbet = lambda d, H, Y, T: R.get((d, H, Y)); pi.dane = lambda now, z=(G, NAD): z; P = {}
         with contextlib.redirect_stdout(cicho): pi.raport([['f', m['d'], m['time'], c, m['h'], m['a'], None] for c, m, _ in L], now, P)
         kand = []

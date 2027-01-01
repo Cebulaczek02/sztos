@@ -9,6 +9,13 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 PL = ZoneInfo('Europe/Warsaw')
+# Mecz przełożony, odwołany albo przerwany: bukmacher czeka 48 godzin od planowanej godziny, potem typ liczy się z kursem 1,00 (meczyki.pl o Superbecie, 1.01.2027)
+PRZEL, OFF = ('STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_ABANDONED'), {'s': [0, 0], 'off': 1}
+
+
+def przelozony(key, k, now, fin):
+    if now > k + timedelta(hours=48): fin[key] = dict(OFF); print('PRZEŁOŻONY', key, '-> zwrot, kurs 1,00'); return 0
+    print('PRZEŁOŻONY', key, '-> czeka do', (k + timedelta(hours=48)).strftime('%d.%m, %H:%M')); return 1
 
 
 def espn(date):
@@ -51,6 +58,7 @@ def football(s, fin, now):
             print('BRAK  ', key)
             continue
         st = hit['competitions'][0]['status']['type']
+        if st['name'] in PRZEL: pend += przelozony(key, k, now, fin); continue
         if not st['name'].startswith(('STATUS_FULL_TIME', 'STATUS_FINAL')):
             pend += 1
             print('TRWA  ', key, st.get('detail'))
@@ -114,6 +122,7 @@ def run(path):
                 if st['name'] == 'STATUS_FINAL':
                     fin[key] = {'s': [int(tm['home']['score']), int(tm['away']['score'])]}
                     print('KONIEC', key, fin[key]['s'])
+                elif st['name'] in PRZEL: pending += przelozony(key, k, now, fin)
                 else:
                     pending += an
                     print('TRWA  ', key, st.get('detail'))
