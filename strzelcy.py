@@ -4,6 +4,8 @@
 Dane: ESPN (składy i celne strzały z każdego meczu sezonu), zapamiętane w ../strzelcy.json, więc kolejne uruchomienia dociągają tylko nowe mecze.
 Liczymy tylko występy od pierwszej minuty. Szansa: średnia celnych na mecz, ściągnięta do liczby wszystkich strzałów (waga 20 meczów),
 razy to, ile celnych strzałów pozwala oddać rywal, i mała poprawka na boisko.
+Od 1.01.2027 tylko piłkarz, który zaczął ostatni mecz drużyny i miał celny strzał w co najmniej 2 z 5 ostatnich występów (wpadka: Barry, dwa razy w trzy dni na ławce).
+Kto ostatni mecz zaczął na ławce, następny zaczyna w ok. 53 przypadkach na 100, a kto grał od początku, w ok. 82.
 Sprawdzian na sezonie 2026/27 Premier League (1717 występów, zawsze tylko z wcześniejszych meczów): przy szansie 50-60% weszło 56%, 60-70%: 57%, 70-80%: 88% (24 typy).
 """
 import json, math, os, urllib.request
@@ -13,6 +15,7 @@ from datetime import datetime, timedelta
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLIK = os.path.join(HERE, '..', 'strzelcy.json')
 B = 'https://site.api.espn.com/apis/site/v2/sports/soccer/%s/'
+ZM = .9  # stały zawodnik czasem siada na ławce i wchodzi na końcówkę; bez tego szanse były za wysokie o ok. 5 pkt (931 występów z szansą od 50%, 4 ligi)
 
 
 def G(u):
@@ -67,9 +70,11 @@ def szanse(R, h, a):
         x = odd.get(ryw, [0, 0]); fa = (x[1] + 8 * sr) / (x[0] + 8) / sr * dom
         for k in {k for P in Q[-3:] for k in P}:
             st = [P[k] for P in Q if k in P and P[k][0]]
-            if len(st) < 6 or st[-1][3] == 'G' or sum(k in P and P[k][0] for P in Q[-3:]) < 2:
-                continue  # za mało danych albo nie gra ostatnio od pierwszej minuty
+            if len(st) < 6 or st[-1][3] == 'G' or sum(k in P and P[k][0] for P in Q[-3:]) < 2 or not Q[-1].get(k, [0])[0]:
+                continue  # za mało danych, nie gra ostatnio od pierwszej minuty albo ostatni mecz zaczął na ławce
+            if sum(v[1] > 0 for v in st[-5:]) < 2:
+                continue  # najwyżej 1 celny strzał w 5 ostatnich występach: mówiliśmy 47%, wchodziło 38%
             m, c, w = len(st), sum(v[1] for v in st), sum(v[2] for v in st)
-            l = (c + 20 * w / m * .33) / (m + 20) * fa
+            l = (c + 20 * w / m * .33) / (m + 20) * fa * ZM
             out[k] = (1 - math.exp(-l), 1 - math.exp(-l) * (1 + l), m, c, sum(v[1] > 0 for v in st))
     return out
